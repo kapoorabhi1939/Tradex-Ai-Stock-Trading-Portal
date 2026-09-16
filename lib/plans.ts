@@ -1,44 +1,63 @@
-export type PlanName = "Free" | "Plus" | "Pro";
+import type { PlanName } from "./membership/types";
+
+export type { PlanName } from "./membership/types";
 
 export const plans = [
   {
-    name: "Free" as const,
+    key: "free" as const,
+    name: "Free" as PlanName,
     price: "$0",
     period: "/ month",
     audience: "For investors building a clearer market routine.",
     features: [
-      "Live market quotes",
-      "Stock and ETF research",
+      "Live U.S. equity quotes",
+      "2 AI comparison forecasts each month",
       "Watchlist and portfolio tracking",
-      "Tradex Signal",
-      "Standard chart ranges",
+      "Tradex Forecast",
+      "Up to 5 active alerts",
     ],
   },
   {
-    name: "Plus" as const,
+    key: "plus" as const,
+    name: "Plus" as PlanName,
     price: "$9.99",
     period: "/ month",
     audience: "For active investors who want broader context.",
     features: [
       "Everything in Free",
-      "Expanded U.S. market research",
-      "Expanded signal breakdowns",
-      "Advanced alerts",
+      "10 AI comparison forecasts each month",
+      "ETF and index research",
+      "Up to 20 active alerts",
       "Tradex Insights",
     ],
     recommended: true,
   },
   {
-    name: "Pro" as const,
+    key: "pro" as const,
+    name: "Pro" as PlanName,
     price: "$19.99",
     period: "/ month",
     audience: "For power users who need deeper intelligence.",
     features: [
       "Everything in Plus",
-      "Premium Tradex Insights",
+      "40 AI comparison forecasts each month",
+      "Forex, crypto and commodity research",
       "Advanced portfolio analytics",
-      "Priority market intelligence",
-      "Priority access to new tools",
+      "Up to 100 active alerts",
+    ],
+  },
+  {
+    key: "elite" as const,
+    name: "Elite" as PlanName,
+    price: "$39.99",
+    period: "/ month",
+    audience: "For research-heavy investors comparing every signal.",
+    features: [
+      "Everything in Pro",
+      "100 AI comparison forecasts each month",
+      "Highest alert allowance",
+      "Priority provider capacity",
+      "Options and futures when real data is connected",
     ],
   },
 ] as const;

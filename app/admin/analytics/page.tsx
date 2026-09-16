@@ -1,91 +1,122 @@
 import {
-  AdminBarChart,
+  AdminMetric,
   AdminStatus,
   AdminTable,
 } from "@/components/admin-surfaces";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
 import {
-  adminSummary,
-  adminUsers,
-  revenueTrend,
-  userGrowth,
-} from "@/lib/admin-demo";
+  getAdminAnalytics,
+  getAdminOverview,
+  getAdminUsers,
+} from "@/lib/admin-live";
+import { planName } from "@/lib/membership/entitlements";
 
 export const metadata = { title: "Admin analytics" };
-const compact = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-export default function AdminAnalytics() {
+const number = new Intl.NumberFormat("en-US");
+
+export default async function AdminAnalytics() {
+  const [analytics, overview, users] = await Promise.all([
+    getAdminAnalytics(),
+    getAdminOverview(),
+    getAdminUsers(),
+  ]);
+  const metrics = [
+    [
+      "New users — 30 days",
+      number.format(analytics.usersLast30Days),
+      "Supabase account creation",
+    ],
+    [
+      "Watchlist items",
+      number.format(analytics.watchlistItems),
+      "Saved across all users",
+    ],
+    [
+      "Portfolio holdings",
+      number.format(analytics.portfolioHoldings),
+      "Saved positions",
+    ],
+    [
+      "Active alerts",
+      number.format(analytics.activeAlerts),
+      "Enabled alert rules",
+    ],
+    [
+      "Triggered alerts",
+      number.format(analytics.triggeredAlerts),
+      "Persisted alert history",
+    ],
+  ] as const;
+  const total = Math.max(overview.totalUsers, 1);
   const mix = [
-    { label: "Free", value: adminSummary.freeUsers, percent: 82.8 },
-    { label: "Plus", value: adminSummary.plusSubscribers, percent: 12.7 },
-    { label: "Pro", value: adminSummary.proSubscribers, percent: 4.5 },
+    ["Free", overview.freeUsers],
+    ["Plus", overview.plusUsers],
+    ["Pro", overview.proUsers],
+    ["Elite", overview.eliteUsers],
   ] as const;
   return (
     <>
       <PageHeading
         eyebrow="ADMIN / ANALYTICS"
         title="Product intelligence."
-        description="Track U.S. customer growth, subscription mix and recurring revenue."
+        description="Live adoption and product-use counts from the Tradex database."
       />
-      <div className="admin-chart-grid">
-        <AdminBarChart
-          title="User growth"
-          sub="Registered accounts, six months"
-          values={userGrowth}
-          valueLabel={(value) => compact.format(value)}
-        />
-        <AdminBarChart
-          title="Revenue trend"
-          sub="Monthly recurring revenue"
-          values={revenueTrend}
-          valueLabel={(value) => `$${compact.format(value)}`}
-        />
+      <div className="admin-metrics">
+        {metrics.map(([label, value, detail]) => (
+          <AdminMetric
+            key={label}
+            label={label}
+            value={value}
+            detail={detail}
+          />
+        ))}
       </div>
       <div className="admin-analytics-grid">
         <Panel>
           <SectionTitle
-            title="Subscription mix"
-            sub={`${adminSummary.totalUsers.toLocaleString("en-US")} total accounts`}
+            title="Membership mix"
+            sub={`${overview.totalUsers} total accounts`}
           />
           <div className="subscription-mix">
-            {mix.map((item) => (
-              <div key={item.label}>
+            {mix.map(([label, value]) => (
+              <div key={label}>
                 <div>
-                  <strong>{item.label}</strong>
+                  <strong>{label}</strong>
                   <span>
-                    {item.value.toLocaleString("en-US")} · {item.percent}%
+                    {value} · {Math.round((value / total) * 100)}%
                   </span>
                 </div>
                 <div className="mix-track">
-                  <i style={{ width: `${item.percent}%` }} />
+                  <i style={{ width: `${(value / total) * 100}%` }} />
                 </div>
               </div>
             ))}
           </div>
         </Panel>
         <Panel className="admin-table-panel">
-          <SectionTitle
-            title="Recent signups"
-            sub="Latest representative accounts"
-          />
+          <SectionTitle title="Recent signups" sub="Latest real accounts" />
           <AdminTable
-            label="Recent signup activity"
+            label="Recent signups"
             headings={["User", "Plan", "Status"]}
           >
-            {adminUsers.slice(0, 5).map((user) => (
-              <tr key={user.email}>
-                <td>
-                  <strong>{user.name}</strong>
-                  <small>{user.email}</small>
-                </td>
-                <td>{user.plan}</td>
-                <td>
-                  <AdminStatus>{user.status}</AdminStatus>
-                </td>
+            {users.length === 0 ? (
+              <tr>
+                <td colSpan={3}>No accounts found.</td>
               </tr>
-            ))}
+            ) : (
+              users.slice(0, 5).map((user) => (
+                <tr key={user.userId}>
+                  <td>
+                    <strong>{user.displayName || "Unnamed account"}</strong>
+                    <small>{user.email}</small>
+                  </td>
+                  <td>{planName(user.plan)}</td>
+                  <td>
+                    <AdminStatus>{user.membershipStatus}</AdminStatus>
+                  </td>
+                </tr>
+              ))
+            )}
           </AdminTable>
         </Panel>
       </div>

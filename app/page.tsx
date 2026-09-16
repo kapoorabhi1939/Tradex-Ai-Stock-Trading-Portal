@@ -114,11 +114,11 @@ export default function Home() {
       </section>
       <section className="pricing-teaser">
         <div>
-          <p className="eyebrow">TRADEX FREE · PLUS · PRO</p>
+          <p className="eyebrow">TRADEX FREE · PLUS · PRO · ELITE</p>
           <h2>Start with the market. Grow into deeper intelligence.</h2>
           <p>
-            Tradex Free opens the core workspace. Plus and Pro are preparing
-            expanded research, insights and analytics.
+            Tradex Free opens the core workspace. Plus, Pro and Elite add
+            progressively deeper research, usage and analytics access.
           </p>
         </div>
         <Link href="/pricing" className="button secondary">

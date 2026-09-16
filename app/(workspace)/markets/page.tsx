@@ -9,11 +9,16 @@ import {
 } from "lucide-react";
 import { InstrumentSearch } from "@/components/instrument-search";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
+import { PlanBadge } from "@/components/product-surfaces";
 import { marketCategories } from "@/lib/market-categories";
 import { getWatchlist } from "@/lib/workspace";
+import { getUserPlan } from "@/lib/membership/server";
+import {
+  canAccessAssetClass,
+  minimumPlanForAssetClass,
+} from "@/lib/membership/entitlements";
 
 export const metadata = { title: "Markets" };
-
 const categoryIcons = {
   "U.S. Stocks": BarChart3,
   ETFs: Landmark,
@@ -24,13 +29,16 @@ const categoryIcons = {
 } as const;
 
 export default async function Markets() {
-  const watchlist = await getWatchlist();
+  const [watchlist, membership] = await Promise.all([
+    getWatchlist(),
+    getUserPlan(),
+  ]);
   return (
     <>
       <PageHeading
         eyebrow="MARKETS / U.S. DISCOVERY"
         title="Explore U.S. markets with context."
-        description="Start with U.S.-listed stocks and ETFs, then explore other supported markets."
+        description="Start with U.S.-listed stocks, then expand coverage with your membership."
       />
       <Panel className="market-search-panel">
         <div>
@@ -42,7 +50,12 @@ export default async function Markets() {
       <section className="market-category-grid" aria-label="Market categories">
         {marketCategories.map((category) => {
           const Icon = categoryIcons[category.title];
-          if ("comingSoon" in category) {
+          const connected = !("comingSoon" in category);
+          const entitled = canAccessAssetClass(
+            membership.plan,
+            category.assetClass,
+          );
+          if (!connected || !entitled)
             return (
               <article
                 className="market-category-card coming-soon"
@@ -52,11 +65,16 @@ export default async function Markets() {
                 <div>
                   <h2>{category.title}</h2>
                   <p>{category.description}</p>
-                  <span>{category.action}</span>
+                  {connected ? (
+                    <PlanBadge
+                      plan={minimumPlanForAssetClass(category.assetClass)}
+                    />
+                  ) : (
+                    <span>{category.action}</span>
+                  )}
                 </div>
               </article>
             );
-          }
           return (
             <Link
               href={category.href}
@@ -76,7 +94,7 @@ export default async function Markets() {
       <Panel>
         <SectionTitle
           title="Your watchlist"
-          sub={watchlist.length + " saved instruments"}
+          sub={`${watchlist.length} saved instruments`}
           href="/dashboard"
           link="Open dashboard"
         />
@@ -85,7 +103,7 @@ export default async function Markets() {
             watchlist.map((item) => (
               <Link
                 key={item.id}
-                href={"/research/" + encodeURIComponent(item.ticker)}
+                href={`/research/${encodeURIComponent(item.ticker)}`}
               >
                 {item.ticker} <span>Research →</span>
               </Link>

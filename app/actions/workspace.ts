@@ -9,6 +9,8 @@ import {
   tickerField,
 } from "@/lib/validation";
 import type { AlertRule } from "@/lib/alerts/model";
+import { getUserPlan } from "@/lib/membership/server";
+import { getAlertLimit } from "@/lib/membership/entitlements";
 import { market } from "@/lib/market-data/provider";
 import {
   technicalSignal,
@@ -113,8 +115,21 @@ export async function deleteHolding(_: FormState, form: FormData) {
   });
 }
 export async function createAlert(_: FormState, form: FormData) {
-  const { db, user } = await requireUser();
+  const [{ db, user }, membership] = await Promise.all([
+    requireUser(),
+    getUserPlan(),
+  ]);
   return mutation(async () => {
+    const current = await db
+      .from("alert_rules")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
+    databaseError(current.error);
+    const limit = getAlertLimit(membership.plan);
+    if ((current.count ?? 0) >= limit)
+      throw new Error(
+        `Your ${membership.plan} plan supports ${limit} alert rules.`,
+      );
     const result = await db
       .from("alert_rules")
       .insert({ ...alertFields(form), user_id: user.id });

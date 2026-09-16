@@ -29,7 +29,7 @@ const settings = [
   {
     icon: LockKeyhole,
     title: "Security",
-    detail: "Server-side email allowlist",
+    detail: "Server and database email allowlists",
     value: "Enforced",
   },
 ] as const;

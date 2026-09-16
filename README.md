@@ -8,12 +8,12 @@ Use Node.js 22+ and npm from the repository root.
 
 1. Run npm ci.
 2. Create .env.local privately from the blank .env.example without overwriting an existing file.
-3. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and **TWELVE_DATA_API_KEY**. Optionally set **TRADEX_ADMIN_EMAILS** to a comma-separated list of authorized admin accounts for local admin-shell work.
+3. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and **TWELVE_DATA_API_KEY**. Set **TRADEX_ADMIN_EMAILS** for admin work. **OPENAI_API_KEY** and **ANTHROPIC_API_KEY** are optional; V2 runs without them.
 4. Obtain the market key from your [Twelve Data dashboard](https://twelvedata.com/account/api-keys). Never use a NEXT_PUBLIC prefix for it.
-5. Apply supabase/migrations/202609100001_tradex_mvp.sql once to your intended Supabase project and provision a confirmed email/password account. Existing configured projects need no new migration for Phase 1.
+5. Apply `supabase/migrations/202609100001_tradex_mvp.sql`, then `supabase/migrations/202609160001_tradex_v2.sql`. Privately seed the configured admin email in `tradex_admins` as described in `docs/TRADEX_V2_ARCHITECTURE.md`.
 6. Run npm run dev and open http://127.0.0.1:3000.
 
-Public signup and recovery remain later phases. The /signup route is a disabled early-access shell and never creates an account or collects payment. No login bypass is supplied.
+Public signup uses Supabase email/password authentication and every new account receives a Free membership. Paid checkout is not implemented and no login bypass is supplied.
 
 ## Commands
 
@@ -67,18 +67,18 @@ Search waits 450ms after typing, requires two characters, cancels superseded bro
 ## Product routes
 
 - / — public product landing, no fabricated market preview
-- /pricing — public Free, Plus and Pro monthly plan comparison with launch-ready product copy
-- /signup — public, disabled early-access account-creation shell
+- /pricing — public Free, Plus, Pro and Elite monthly plan comparison
+- /signup — real Supabase email/password account creation with Free membership provisioning
 - /login — real cookie-based sign-in
 - /dashboard?symbol=... — coherent URL-selected Market Lens, watchlist, portfolio, recent activity and Tradex Insights preview
 - /markets — authenticated U.S.-first market discovery hub with broader supported research; Futures is explicitly unavailable
 - /insights — authenticated guidance, premium-content states and editorial empty state
 - /research — provider-backed discovery
-- /research/[ticker] — safely encoded dynamic instrument research, including qualified symbols and currency pairs
+- /research/[ticker] — plan-aware dynamic research with one technical snapshot, Tradex Forecast and keyless ChatGPT/Claude comparison states
 - /portfolio — saved holdings and real/cached USD valuation
 - /alerts — manual price/signal evaluation, editing, pause/resume and history
-- /settings — profile, Free plan identity, upgrade paths, preferences and security information
-- /admin — server-authorized operations shell with Overview, Users, Subscriptions, Insights, Analytics and Settings
+- /settings — profile, real membership, AI usage, billing history, upgrade paths and security information
+- /admin — server and database authorized live operations shell with Overview, Users, Memberships, Insights, Analytics, AI Providers and Settings
 
 Only label timestamps/market state supplied by the provider. The UI does not advertise all quotes as real-time. Daily bars may include the current session; their dates and observation ranges are visible.
 
@@ -95,7 +95,7 @@ Manual alerts use fresh cached quotes and real-price technical signals. Stale/un
 The existing migration, numeric checks, ownership policies, composite foreign keys and server action authentication remain intact. Phase 1 intentionally preserves the database's 12-symbol persistence constraint for watchlists, USD holdings and alerts: AAPL, NVDA, MSFT, AMZN, TSLA, META, GOOGL, JPM, JNJ, XOM, PG and CAT. Research/search is independent and not restricted to these symbols. Other instruments are research-only; foreign listings cannot be saved as their USD counterparts. Generalizing saved instruments requires a reviewed instrument-identity/currency migration in a later phase.
 
 All mutations verify the current Supabase user and restrict ownership. No service-role key is required. Market keys use a server-side Authorization header, never browser query strings, localStorage or public environment variables. Provider failures return sanitized product messages; missing market configuration names TWELVE_DATA_API_KEY only in server development diagnostics.
-Admin access uses a server-only allowlist from TRADEX_ADMIN_EMAILS. The admin layout authenticates the Supabase session and checks the normalized email on every admin request. Normal users are redirected to their workspace, anonymous users are redirected to sign in, and the client receives only the resulting admin visibility boolean. The admin shell reads no cross-user data and shows no invented metrics.
+Admin access uses a server-only allowlist from TRADEX_ADMIN_EMAILS. The admin layout authenticates the Supabase session and checks the normalized email on every admin request. Normal users are redirected to their workspace, anonymous users are redirected to sign in, and the client receives only the resulting admin visibility boolean. A second database allowlist gates SECURITY DEFINER admin RPCs. The admin browser never queries `auth.users` directly; live counts and minimum account fields come from narrow server calls. No invented metrics or transactions are shown.
 
 Private environment files, browser profiles/storage state, screenshots, logs and build output are ignored. Never include them in a commit.
 

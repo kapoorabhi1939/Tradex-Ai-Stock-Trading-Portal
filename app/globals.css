@@ -3062,20 +3062,11 @@ td:last-child {
   }
 }
 
-/* Phase 3 admin presentation surfaces */
+/* Live admin surfaces */
 .admin-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.admin-demo-data {
-  margin-top: 34px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-align: right;
 }
 .admin-metrics {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3290,5 +3281,394 @@ td:last-child {
   .admin-metrics,
   .admin-metrics-four {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Tradex V2 forecast comparison and four-plan membership surfaces */
+.pricing-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pricing-card {
+  min-width: 0;
+  padding: 24px;
+}
+.plan-elite {
+  color: #c9a7ff;
+  border-color: #655080;
+}
+.comparison-row {
+  grid-template-columns: minmax(180px, 1.4fr) repeat(4, minmax(110px, 1fr));
+  gap: 12px;
+}
+.comparison-head strong {
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 10px;
+}
+.billing-history {
+  margin-top: 8px;
+}
+.forecast-experience {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin-top: 20px;
+}
+.technical-snapshot-panel {
+  overflow: hidden;
+}
+.technical-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--border);
+}
+.technical-grid > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--surface-elevated);
+}
+.technical-grid span,
+.forecast-horizons span,
+.forecast-horizons small,
+.forecast-model,
+.forecast-card > small {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.technical-grid strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+}
+.forecast-section-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.forecast-section-head h2 {
+  margin-top: 7px;
+  font-size: clamp(22px, 3vw, 31px);
+}
+.usage-pill {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  font-size: 10px;
+}
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+.forecast-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 390px;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--text-muted);
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 35%),
+    var(--surface);
+}
+.forecast-card.forecast-bullish {
+  border-top-color: var(--accent);
+}
+.forecast-card.forecast-bearish {
+  border-top-color: var(--negative);
+}
+.forecast-card.forecast-neutral {
+  border-top-color: #e8bf78;
+}
+.forecast-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.forecast-card-head h3 {
+  margin-top: 8px;
+  font-size: 22px;
+  text-transform: capitalize;
+}
+.forecast-confidence {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 6px 8px;
+  color: var(--accent);
+  background: rgba(91, 214, 180, 0.08);
+  font-size: 9px;
+}
+.forecast-model {
+  margin: 9px 0 20px;
+  overflow-wrap: anywhere;
+}
+.forecast-horizons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.forecast-horizons > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+}
+.forecast-horizons strong {
+  font-size: 16px;
+}
+.forecast-horizons small {
+  overflow-wrap: anywhere;
+}
+.forecast-reasons {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding-left: 17px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.forecast-sources {
+  display: grid;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.forecast-sources strong {
+  font-size: 10px;
+}
+.forecast-sources a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.forecast-unavailable {
+  min-height: 250px;
+  justify-content: flex-start;
+}
+.forecast-unavailable > p {
+  margin: 28px 0 12px;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+.forecast-summary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+  gap: 14px;
+  min-width: 0;
+}
+.forecast-table {
+  display: grid;
+  margin-bottom: 14px;
+  overflow: auto;
+}
+.forecast-table > div {
+  display: grid;
+  grid-template-columns: minmax(145px, 1.3fr) repeat(4, minmax(85px, 1fr));
+  min-width: 640px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+.forecast-table-head {
+  color: var(--text-muted) !important;
+  font-size: 9px !important;
+  letter-spacing: 0.07em;
+  text-transform: uppercase !important;
+}
+.muted-copy {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.takeaway-panel {
+  background: linear-gradient(
+    145deg,
+    rgba(91, 214, 180, 0.08),
+    var(--surface) 55%
+  );
+}
+.takeaway-icon {
+  display: inline-flex;
+  margin-bottom: 18px;
+  padding: 9px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: rgba(91, 214, 180, 0.1);
+}
+.takeaway-panel h3 {
+  margin: 8px 0 13px;
+  font-size: 22px;
+}
+.takeaway-panel > p:last-child {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.takeaway-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 6px 9px;
+  color: var(--accent);
+  background: rgba(91, 214, 180, 0.09);
+  font-size: 9px;
+}
+.forecast-empty {
+  margin-top: 20px;
+}
+.forecast-empty p {
+  margin-top: 8px;
+  color: var(--text-secondary);
+}
+.admin-plan-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.admin-plan-form select {
+  min-width: 78px;
+  padding: 7px;
+}
+
+@media (max-width: 1180px) {
+  .pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .technical-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .forecast-grid,
+  .forecast-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .forecast-card {
+    min-height: 0;
+  }
+  .technical-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .forecast-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .usage-pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .technical-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .forecast-card {
+    padding: 18px;
+  }
+  .forecast-card-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .forecast-confidence {
+    white-space: normal;
+  }
+  .forecast-horizons {
+    grid-template-columns: 1fr;
+  }
+  .admin-plan-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+@media (max-width: 520px) {
+  .pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .technical-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .technical-grid > div {
+    padding: 11px;
+  }
+}
+
+.forecast-evidence {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.forecast-evidence > strong,
+.forecast-sources > strong {
+  color: var(--text-primary);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.forecast-evidence .forecast-reasons {
+  margin: 0 0 7px;
+}
+.forecast-risks {
+  color: var(--text-muted);
+}
+.agreement-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 20px;
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.agreement-banner > div {
+  display: grid;
+  gap: 7px;
+}
+.agreement-banner > span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.takeaway-panel > small {
+  display: block;
+  margin-top: 14px;
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .agreement-banner {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

@@ -6,6 +6,7 @@ import {
   CreditCard,
   FileText,
   Gauge,
+  Bot,
   Settings,
   Users,
   ArrowLeft,
@@ -18,6 +19,7 @@ const items = [
   ["/admin/subscriptions", "Subscriptions", CreditCard],
   ["/admin/insights", "Insights", FileText],
   ["/admin/analytics", "Analytics", BarChart3],
+  ["/admin/ai", "AI providers", Bot],
   ["/admin/settings", "Settings", Settings],
 ] as const;
 
@@ -46,7 +48,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
       <main id="main-content" className="admin-content">
         {children}
-        <p className="admin-demo-data">Demo data</p>
       </main>
     </div>
   );

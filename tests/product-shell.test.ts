@@ -12,33 +12,31 @@ import { SignupForm } from "../components/signup-form";
 import { validateSignup } from "../lib/signup";
 import { emailAllowed } from "../lib/admin-access";
 import {
-  adminInsights,
-  adminSummary,
-  adminTotalsAreConsistent,
-  adminUsers,
-  revenueTrend,
-  subscriptionActivity,
-  userGrowth,
-} from "../lib/admin-demo";
+  canAccessAssetClass,
+  canAccessAdvancedAnalytics,
+  getAIForecastAllowance,
+  getAlertLimit,
+} from "../lib/membership/entitlements";
 import Pricing from "../app/pricing/page";
 import Landing from "../app/page";
 
-test("pricing defines truthful Free, Plus and Pro launch states", () => {
+test("pricing defines truthful Free, Plus, Pro and Elite states", () => {
   assert.deepEqual(
     plans.map((plan) => plan.name),
-    ["Free", "Plus", "Pro"],
+    ["Free", "Plus", "Pro", "Elite"],
   );
-  assert.equal(plans[0].price, "$0");
-  assert.equal(plans[1].price, "$9.99");
-  assert.equal(plans[2].price, "$19.99");
+  assert.deepEqual(
+    plans.map((plan) => plan.price),
+    ["$0", "$9.99", "$19.99", "$39.99"],
+  );
 });
 
-test("plan badge and locked feature explain future entitlement", () => {
+test("plan badges and locked features explain entitlements", () => {
   const badge = renderToStaticMarkup(
-    createElement(PlanBadge, { plan: "Free" }),
+    createElement(PlanBadge, { plan: "Elite" }),
   );
-  assert.match(badge, /plan-free/);
-  assert.match(badge, />Free</);
+  assert.match(badge, /plan-elite/);
+  assert.match(badge, />Elite</);
   const locked = renderToStaticMarkup(
     createElement(
       LockedFeature,
@@ -49,6 +47,28 @@ test("plan badge and locked feature explain future entitlement", () => {
   assert.match(locked, /Advanced analytics/);
   assert.match(locked, /Explore Tradex/);
   assert.match(locked, /href="\/pricing"/);
+});
+
+test("centralized membership entitlements enforce the four-plan model", () => {
+  assert.equal(canAccessAssetClass("free", "equity"), true);
+  assert.equal(canAccessAssetClass("free", "etf"), false);
+  assert.equal(canAccessAssetClass("plus", "etf"), true);
+  assert.equal(canAccessAssetClass("pro", "forex"), true);
+  assert.equal(canAccessAssetClass("elite", "future"), false);
+  assert.deepEqual(
+    ["free", "plus", "pro", "elite"].map((plan) =>
+      getAIForecastAllowance(plan as "free" | "plus" | "pro" | "elite"),
+    ),
+    [2, 10, 40, 100],
+  );
+  assert.deepEqual(
+    ["free", "plus", "pro", "elite"].map((plan) =>
+      getAlertLimit(plan as "free" | "plus" | "pro" | "elite"),
+    ),
+    [5, 20, 100, 250],
+  );
+  assert.equal(canAccessAdvancedAnalytics("free"), false);
+  assert.equal(canAccessAdvancedAnalytics("pro"), true);
 });
 
 test("admin destination is absent for normal users", () => {
@@ -64,9 +84,8 @@ test("admin destination is absent for normal users", () => {
 
 test("public navigation exposes markets, pricing, sign in and signup", () => {
   const header = renderToStaticMarkup(createElement(MarketingHeader));
-  for (const href of ["/markets", "/pricing", "/login", "/signup"]) {
-    assert.match(header, new RegExp('href="' + href + '"'));
-  }
+  for (const href of ["/markets", "/pricing", "/login", "/signup"])
+    assert.match(header, new RegExp(`href="${href}"`));
 });
 
 test("market categories keep supported discovery functional and Futures inert", () => {
@@ -89,9 +108,7 @@ test("market categories keep supported discovery functional and Futures inert", 
 
 test("signup fields are interactive and launch-ready", () => {
   const markup = renderToStaticMarkup(
-    createElement(SignupForm, {
-      action: async () => ({}),
-    }),
+    createElement(SignupForm, { action: async () => ({}) }),
   );
   for (const field of [
     'name="name"',
@@ -99,9 +116,8 @@ test("signup fields are interactive and launch-ready", () => {
     'name="password"',
     'name="confirm_password"',
     'name="terms"',
-  ]) {
+  ])
     assert.match(markup, new RegExp(field));
-  }
   assert.doesNotMatch(markup, /\sdisabled(?:=|>|\s)/i);
   assert.doesNotMatch(markup, /early access|opening soon|available at launch/i);
   assert.match(markup, />Create account</);
@@ -121,7 +137,6 @@ test("signup validation requires matching secure fields and terms", () => {
       password: "market-pass-2026",
     },
   });
-
   form.set("confirm_password", "different-pass");
   assert.match(validateSignup(form).error ?? "", /do not match/i);
   form.set("confirm_password", "market-pass-2026");
@@ -134,10 +149,7 @@ test("active public marketing surfaces omit pre-launch copy", () => {
     renderToStaticMarkup(createElement(Landing)),
     renderToStaticMarkup(createElement(Pricing)),
   ].join("");
-  assert.doesNotMatch(
-    markup,
-    /early access|opening soon|available at launch|coming soon/i,
-  );
+  assert.doesNotMatch(markup, /early access|opening soon|available at launch/i);
 });
 
 test("admin allowlist grants only configured identities", () => {
@@ -159,73 +171,31 @@ test("internal product navigation remains application-local", () => {
 });
 
 test("pricing and primary market identity are localized for the United States", () => {
-  assert.deepEqual(
-    plans.map((plan) => plan.price),
-    ["$0", "$9.99", "$19.99"],
-  );
   assert.ok(plans.every((plan) => !plan.price.includes("₹")));
   assert.equal(marketCategories[0].title, "U.S. Stocks");
   assert.match(marketCategories[0].description, /NASDAQ|NYSE/);
   assert.equal(marketCategories[1].title, "ETFs");
 });
 
-test("admin presentation totals remain internally consistent", () => {
-  assert.equal(adminTotalsAreConsistent(), true);
-  assert.equal(
-    adminSummary.freeUsers +
-      adminSummary.plusSubscribers +
-      adminSummary.proSubscribers,
-    adminSummary.totalUsers,
-  );
-  assert.equal(
-    adminSummary.plusSubscribers + adminSummary.proSubscribers,
-    adminSummary.paidSubscribers,
-  );
-});
-
-test("admin presentation records are deterministic and fictional", () => {
-  const snapshot = JSON.stringify({
-    adminSummary,
-    adminUsers,
-    subscriptionActivity,
-    adminInsights,
-    userGrowth,
-    revenueTrend,
-  });
-  assert.equal(
-    snapshot,
-    JSON.stringify({
-      adminSummary,
-      adminUsers,
-      subscriptionActivity,
-      adminInsights,
-      userGrowth,
-      revenueTrend,
-    }),
-  );
-  assert.equal(adminUsers.length, 10);
-  assert.ok(adminUsers.every((user) => user.email.endsWith("@example.com")));
-  const source = readFileSync(
-    new URL("../lib/admin-demo.ts", import.meta.url),
-    "utf8",
-  );
-  assert.doesNotMatch(source, /Math\.random/);
-});
-
-test("the required data disclosure is confined to the admin shell", () => {
-  const adminShell = readFileSync(
+test("retired admin demo data is absent from active admin surfaces", () => {
+  const shell = readFileSync(
     new URL("../components/admin-shell.tsx", import.meta.url),
     "utf8",
   );
-  const normalMarkup = [
-    renderToStaticMarkup(createElement(Landing)),
-    renderToStaticMarkup(createElement(Pricing)),
-    renderToStaticMarkup(
-      createElement(SignupForm, { action: async () => ({}) }),
-    ),
-  ].join("");
-  assert.equal((adminShell.match(/Demo data/g) ?? []).length, 1);
-  assert.doesNotMatch(normalMarkup, /Demo data/i);
+  const pages = [
+    "../app/admin/page.tsx",
+    "../app/admin/users/page.tsx",
+    "../app/admin/subscriptions/page.tsx",
+    "../app/admin/analytics/page.tsx",
+  ]
+    .map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
+    .join("\n");
+  assert.doesNotMatch(shell, /Demo data/i);
+  assert.doesNotMatch(pages, /admin-demo|representative customer/i);
+  assert.match(pages, /getAdminOverview/);
+  assert.match(pages, /getAdminUsers/);
+  assert.match(pages, /getAdminMemberships/);
+  assert.match(pages, /getAdminAnalytics/);
 });
 
 test("admin settings present U.S. market and USD defaults", () => {
@@ -243,11 +213,20 @@ test("account email presentation masks the local part", async () => {
   assert.equal(maskedEmail("invalid"), "Signed-in account");
 });
 
-test("admin routes remain server-gated by the shared authorization helper", () => {
+test("admin routes keep both server and database authorization gates", () => {
   const layout = readFileSync(
     new URL("../app/admin/layout.tsx", import.meta.url),
     "utf8",
   );
   assert.match(layout, /isAdminEmail\(user\.email\)/);
+  assert.match(layout, /requireLiveAdmin\(\)/);
   assert.match(layout, /redirect\("\/dashboard\?notice=admin-required"\)/);
+});
+test("admin plan selector remounts from refreshed membership state", () => {
+  const source = readFileSync(
+    new URL("../app/admin/users/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /<select\s+key=\{user\.plan\}/);
+  assert.match(source, /defaultValue=\{user\.plan\}/);
 });

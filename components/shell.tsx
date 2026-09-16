@@ -23,6 +23,7 @@ import { signOut } from "@/app/actions/auth";
 import { PlanBadge } from "./product-surfaces";
 import { accountDestinations } from "@/lib/navigation";
 import { maskedEmail } from "@/lib/format";
+import type { PlanName } from "@/lib/plans";
 const links = [
   ["/dashboard", "Dashboard", LayoutDashboard],
   ["/markets", "Markets", PanelsTopLeft],
@@ -36,11 +37,13 @@ export function Shell({
   email,
   displayName,
   admin = false,
+  plan = "Free",
   children,
 }: {
   email: string;
   displayName?: string;
   admin?: boolean;
+  plan?: PlanName;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -169,14 +172,14 @@ export function Shell({
                 <strong>{displayName || "Your workspace"}</strong>
                 <span title="Signed-in account">{accountEmail}</span>
               </div>
-              <PlanBadge />
+              <PlanBadge plan={plan} />
             </summary>
             <div className="account-popover">
               <div>
                 <strong>{displayName || "Tradex account"}</strong>
                 <span>{accountEmail}</span>
               </div>
-              <PlanBadge />
+              <PlanBadge plan={plan} />
               {accountDestinations(admin).map((item) => (
                 <Link
                   key={item.href}

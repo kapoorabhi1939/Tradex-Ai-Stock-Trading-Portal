@@ -5,6 +5,8 @@ import {
   Database,
   Info,
   SlidersHorizontal,
+  Sparkles,
+  ReceiptText,
 } from "lucide-react";
 import { getAccount } from "@/lib/workspace";
 import { saveProfile } from "@/app/actions/workspace";
@@ -13,11 +15,17 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeading, Panel, SectionTitle, DemoBadge } from "@/components/ui";
 import { PlanBadge, UpgradePrompt } from "@/components/product-surfaces";
 import { maskedEmail } from "@/lib/format";
+import { getMembershipContext } from "@/lib/membership/server";
+import { planName } from "@/lib/membership/entitlements";
 
 export const metadata = { title: "Account" };
 export default async function Settings() {
-  const data = await getAccount();
+  const [data, membershipData] = await Promise.all([
+    getAccount(),
+    getMembershipContext(),
+  ]);
   const accountEmail = maskedEmail(data.email);
+  const currentPlan = planName(membershipData.membership.plan);
   return (
     <>
       <PageHeading
@@ -55,18 +63,56 @@ export default async function Settings() {
             </ActionForm>
           </Panel>
           <Panel>
-            <SectionTitle title="Plan & billing" sub="Your current access" />
+            <SectionTitle title="Plan & usage" sub="Your current access" />
             <div className="current-plan">
               <div>
-                <PlanBadge />
-                <strong>Tradex Free</strong>
-                <p>Market research, watchlist, portfolio and core alerts.</p>
+                <PlanBadge plan={currentPlan} />
+                <strong>Tradex {currentPlan}</strong>
+                <p>
+                  {membershipData.usage.used} of{" "}
+                  {membershipData.usage.allowance} AI comparison forecasts used
+                  in {membershipData.usage.period}.
+                </p>
               </div>
               <Link className="button secondary small-button" href="/pricing">
                 Compare plans
               </Link>
             </div>
-            <UpgradePrompt compact />
+            {currentPlan !== "Elite" && <UpgradePrompt compact />}
+          </Panel>
+          <Panel>
+            <SectionTitle
+              title="Billing history"
+              sub="Membership transactions"
+            />
+            {membershipData.transactions.length === 0 ? (
+              <div className="settings-info empty-state">
+                <ReceiptText size={21} />
+                <p>No billing transactions yet.</p>
+              </div>
+            ) : (
+              <div className="billing-history">
+                {membershipData.transactions.map((transaction) => (
+                  <div className="settings-option" key={transaction.id}>
+                    <div>
+                      <strong>{planName(transaction.plan)} membership</strong>
+                      <p>
+                        {new Intl.DateTimeFormat("en-US", {
+                          dateStyle: "medium",
+                        }).format(new Date(transaction.createdAt))}
+                      </p>
+                    </div>
+                    <span>
+                      {new Intl.NumberFormat("en-US", {
+                        style: "currency",
+                        currency: "USD",
+                      }).format(transaction.amountCents / 100)}{" "}
+                      · {transaction.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </Panel>
           <Panel>
             <SectionTitle
@@ -124,11 +170,12 @@ export default async function Settings() {
               </div>
             </div>
             <div className="settings-info">
-              <ShieldCheck size={21} />
+              <Sparkles size={21} />
               <p>
-                Tradex Signal uses price momentum, moving-average trends and
-                historical volatility. The score is a technical indicator, not a
-                probability of profit.
+                Tradex Forecast uses price momentum, moving-average trends,
+                support, resistance and historical volatility. External
+                comparisons appear only when their official providers are
+                configured.
               </p>
             </div>
           </Panel>

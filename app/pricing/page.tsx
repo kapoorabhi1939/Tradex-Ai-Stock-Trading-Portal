@@ -6,6 +6,19 @@ import { plans } from "@/lib/plans";
 
 export const metadata = { title: "Pricing" };
 
+const comparisonRows = [
+  ["Monthly AI forecasts", "2", "10", "40", "100"],
+  [
+    "Market coverage",
+    "Equities",
+    "Equities, ETFs, indexes",
+    "Plus forex, crypto, commodities",
+    "Full connected coverage",
+  ],
+  ["Active alerts", "5", "20", "100", "250"],
+  ["Portfolio analytics", "Core", "Expanded", "Advanced", "Advanced"],
+] as const;
+
 export default function Pricing() {
   return (
     <main id="main-content" className="marketing-page">
@@ -39,13 +52,11 @@ export default function Pricing() {
             <PlanFeatures features={plan.features} />
             <Link
               href={
-                plan.name === "Free"
-                  ? "/signup"
-                  : "/signup?plan=" + plan.name.toLowerCase()
+                plan.name === "Free" ? "/signup" : `/signup?plan=${plan.key}`
               }
               className={"button " + (plan.name === "Free" ? "secondary" : "")}
             >
-              {plan.name === "Free" ? "Get started" : "Choose " + plan.name}{" "}
+              {plan.name === "Free" ? "Get started" : `Choose ${plan.name}`}{" "}
               <ArrowRight size={15} />
             </Link>
           </article>
@@ -56,38 +67,29 @@ export default function Pricing() {
           <p className="eyebrow">PLAN COMPARISON</p>
           <h2>Built for every stage of your market routine.</h2>
         </div>
-        <div className="comparison-row">
-          <span>Market research</span>
-          <strong>Free</strong>
-          <strong>Plus</strong>
-          <strong>Pro</strong>
+        <div className="comparison-row comparison-head" aria-hidden="true">
+          <span>Feature</span>
+          {plans.map((plan) => (
+            <strong key={plan.key}>{plan.name}</strong>
+          ))}
         </div>
-        <div className="comparison-row">
-          <span>Tradex Signal</span>
-          <strong>Core</strong>
-          <strong>Expanded</strong>
-          <strong>Expanded</strong>
-        </div>
-        <div className="comparison-row">
-          <span>Tradex Insights</span>
-          <strong>Preview</strong>
-          <strong>Included</strong>
-          <strong>Premium</strong>
-        </div>
-        <div className="comparison-row">
-          <span>Portfolio intelligence</span>
-          <strong>Core</strong>
-          <strong>Expanded</strong>
-          <strong>Advanced</strong>
-        </div>
+        {comparisonRows.map(([label, ...values]) => (
+          <div className="comparison-row" key={label}>
+            <span>{label}</span>
+            {values.map((value, index) => (
+              <strong key={`${label}-${plans[index].key}`}>{value}</strong>
+            ))}
+          </div>
+        ))}
       </section>
       <section className="pricing-faq">
         <CircleHelp size={22} />
         <div>
           <h2>How does billing work?</h2>
           <p>
-            Plan selection creates your Tradex account. Checkout and payment
-            processing are not currently enabled.
+            Every account starts on Free. Paid checkout is not enabled yet, so
+            Plus, Pro and Elite describe the access model that will apply when
+            billing launches.
           </p>
         </div>
       </section>

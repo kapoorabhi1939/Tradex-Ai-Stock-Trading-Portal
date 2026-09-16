@@ -1,62 +1,71 @@
 import { AdminMetric } from "@/components/admin-surfaces";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
-import { adminSummary } from "@/lib/admin-demo";
+import { getAdminOverview } from "@/lib/admin-live";
 
 export const metadata = { title: "Admin overview" };
 const number = new Intl.NumberFormat("en-US");
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
-  maximumFractionDigits: 0,
 });
 
-export default function AdminOverview() {
+export default async function AdminOverview() {
+  const data = await getAdminOverview();
   const metrics = [
     [
       "Total users",
-      number.format(adminSummary.totalUsers),
-      "All registered accounts",
-    ],
-    [
-      "Active users",
-      number.format(adminSummary.activeUsers),
-      "Current 30-day activity",
-    ],
-    [
-      "Paid subscribers",
-      number.format(adminSummary.paidSubscribers),
-      "Plus and Pro accounts",
-    ],
-    ["Free users", number.format(adminSummary.freeUsers), "Core plan accounts"],
-    [
-      "Plus subscribers",
-      number.format(adminSummary.plusSubscribers),
-      "$9.99 monthly plan",
-    ],
-    [
-      "Pro subscribers",
-      number.format(adminSummary.proSubscribers),
-      "$19.99 monthly plan",
-    ],
-    [
-      "Monthly revenue",
-      currency.format(adminSummary.monthlyRevenue),
-      "Current recurring revenue",
+      number.format(data.totalUsers),
+      "Registered Supabase accounts",
     ],
     [
       "New users — 30 days",
-      number.format(adminSummary.newUsers30Days),
-      "Recent account growth",
+      number.format(data.newUsers30Days),
+      "Recent account creation",
     ],
     [
-      "Published insights",
-      number.format(adminSummary.publishedInsights),
-      "Editorial library",
+      "Active memberships",
+      number.format(data.activeMemberships),
+      "Current membership records",
+    ],
+    ["Free", number.format(data.freeUsers), "$0 plan"],
+    ["Plus", number.format(data.plusUsers), "$9.99 plan"],
+    ["Pro", number.format(data.proUsers), "$19.99 plan"],
+    ["Elite", number.format(data.eliteUsers), "$39.99 plan"],
+    [
+      "Watchlist entries",
+      number.format(data.watchlistEntries),
+      "Saved symbols",
     ],
     [
-      "Active alerts",
-      number.format(adminSummary.activeAlerts),
-      "Enabled market rules",
+      "Portfolio holdings",
+      number.format(data.portfolioHoldings),
+      "Saved positions",
+    ],
+    ["Active alerts", number.format(data.activeAlerts), "Enabled rules"],
+    [
+      "AI forecasts",
+      number.format(data.aiForecastsGenerated),
+      "Successful external forecasts",
+    ],
+    [
+      "ChatGPT forecasts",
+      number.format(data.openAIForecasts),
+      "Stored OpenAI results",
+    ],
+    [
+      "Claude forecasts",
+      number.format(data.anthropicForecasts),
+      "Stored Anthropic results",
+    ],
+    [
+      "Successful transactions",
+      number.format(data.successfulTransactions),
+      "Recorded payment events",
+    ],
+    [
+      "Recognized revenue",
+      currency.format(data.recognizedRevenueCents / 100),
+      "Successful transactions only",
     ],
   ] as const;
   return (
@@ -64,7 +73,7 @@ export default function AdminOverview() {
       <PageHeading
         eyebrow="OPERATIONS / OVERVIEW"
         title="Tradex operations."
-        description="A concise view of U.S. customer growth, subscriptions and platform activity."
+        description="Live account, membership, transaction and AI usage data from Supabase."
       />
       <div className="admin-metrics">
         {metrics.map(([label, value, detail]) => (
@@ -91,12 +100,16 @@ export default function AdminOverview() {
             <span>USD</span>
           </div>
           <div>
-            <strong>Market data</strong>
-            <span>Available</span>
+            <strong>Monthly AI requests</strong>
+            <span>{number.format(data.aiRequestsThisMonth)}</span>
           </div>
           <div>
-            <strong>Insight workflow</strong>
-            <span>Editorial review</span>
+            <strong>Active forecast cache</strong>
+            <span>{number.format(data.activeForecastCacheEntries)}</span>
+          </div>
+          <div>
+            <strong>Revenue basis</strong>
+            <span>Successful transactions</span>
           </div>
         </div>
       </Panel>

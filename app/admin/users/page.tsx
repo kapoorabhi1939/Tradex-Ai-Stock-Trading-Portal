@@ -1,42 +1,81 @@
 import { AdminStatus, AdminTable } from "@/components/admin-surfaces";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
-import { adminUsers } from "@/lib/admin-demo";
+import { getAdminUsers } from "@/lib/admin-live";
+import { planName } from "@/lib/membership/entitlements";
+import { PLAN_KEYS } from "@/lib/membership/types";
+import { setMembershipPlan } from "@/app/actions/admin";
 
 export const metadata = { title: "Admin users" };
-export default function AdminUsers() {
+const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
+
+export default async function AdminUsers() {
+  const users = await getAdminUsers();
   return (
     <>
       <PageHeading
         eyebrow="ADMIN / USERS"
         title="User operations."
-        description="Review a compact presentation of customer plans and account status."
+        description="Review real accounts, product usage and database-backed membership access."
       />
       <Panel className="admin-table-panel">
         <SectionTitle
-          title="Recent accounts"
-          sub={`${adminUsers.length} representative customer records`}
+          title="Accounts"
+          sub={`${users.length} registered users`}
         />
         <AdminTable
-          label="Recent user accounts"
-          headings={["User", "Email", "Plan", "Joined", "Status"]}
+          label="User accounts"
+          headings={["User", "Plan", "Product data", "Joined", "Access"]}
         >
-          {adminUsers.map((user) => (
-            <tr key={user.email}>
-              <td>
-                <strong>{user.name}</strong>
-              </td>
-              <td>{user.email}</td>
-              <td>
-                <span className={`plan-badge plan-${user.plan.toLowerCase()}`}>
-                  {user.plan}
-                </span>
-              </td>
-              <td>{user.joined}</td>
-              <td>
-                <AdminStatus>{user.status}</AdminStatus>
-              </td>
+          {users.length === 0 ? (
+            <tr>
+              <td colSpan={5}>No accounts found.</td>
             </tr>
-          ))}
+          ) : (
+            users.map((user) => (
+              <tr key={user.userId}>
+                <td>
+                  <strong>{user.displayName || "Unnamed account"}</strong>
+                  <small>{user.email}</small>
+                </td>
+                <td>
+                  <span className={`plan-badge plan-${user.plan}`}>
+                    {planName(user.plan)}
+                  </span>
+                </td>
+                <td>
+                  <small>
+                    {user.watchlistItems} watchlist · {user.holdings} holdings ·{" "}
+                    {user.alerts} alerts · {user.aiRequests} AI
+                  </small>
+                </td>
+                <td>{date.format(new Date(user.createdAt))}</td>
+                <td>
+                  <AdminStatus>{user.membershipStatus}</AdminStatus>
+                  <form action={setMembershipPlan} className="admin-plan-form">
+                    <input type="hidden" name="user_id" value={user.userId} />
+                    <select
+                      key={user.plan}
+                      name="plan"
+                      defaultValue={user.plan}
+                      aria-label={`Plan for ${user.email}`}
+                    >
+                      {PLAN_KEYS.map((plan) => (
+                        <option key={plan} value={plan}>
+                          {planName(plan)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="button secondary small-button"
+                      type="submit"
+                    >
+                      Update
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))
+          )}
         </AdminTable>
       </Panel>
     </>

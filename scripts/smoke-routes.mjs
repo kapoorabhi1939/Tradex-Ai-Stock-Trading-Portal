@@ -11,6 +11,7 @@ for (const path of [
   "/markets",
   "/insights",
   "/admin",
+  "/admin/ai",
   "/research",
   "/research/NVDA",
   "/research/INVALID",
