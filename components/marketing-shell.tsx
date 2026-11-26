@@ -2,31 +2,41 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Brand, Disclaimer } from "./ui";
 
-export function MarketingHeader() {
+export function MarketingHeader({ demo = false }: { demo?: boolean }) {
   return (
     <header className="marketing-header">
       <Brand />
       <nav aria-label="Public navigation">
-        <Link href="/markets">Markets</Link>
+        <Link href={demo ? "/demo?mode=member&section=movers" : "/markets"}>
+          {demo ? "Sample markets" : "Markets"}
+        </Link>
         <Link href="/pricing">Pricing</Link>
-        <Link href="/login">Sign in</Link>
-        <Link href="/signup" className="button small-button">
-          Create account <ArrowRight size={14} />
+        <Link href={demo ? "/demo?mode=admin" : "/login"}>
+          {demo ? "Admin Preview" : "Sign in"}
+        </Link>
+        <Link href={demo ? "/demo" : "/signup"} className="button small-button">
+          {demo ? "Open demo" : "Create account"} <ArrowRight size={14} />
         </Link>
       </nav>
     </header>
   );
 }
 
-export function MarketingFooter() {
+export function MarketingFooter({ demo = false }: { demo?: boolean }) {
   return (
     <footer className="marketing-footer">
       <Brand />
       <nav aria-label="Footer navigation">
-        <Link href="/markets">Markets</Link>
+        <Link href={demo ? "/demo?mode=member&section=movers" : "/markets"}>
+          {demo ? "Sample markets" : "Markets"}
+        </Link>
         <Link href="/pricing">Pricing</Link>
-        <Link href="/signup">Create account</Link>
-        <Link href="/login">Sign in</Link>
+        <Link href={demo ? "/demo" : "/signup"}>
+          {demo ? "Member Preview" : "Create account"}
+        </Link>
+        <Link href={demo ? "/demo?mode=admin" : "/login"}>
+          {demo ? "Admin Preview" : "Sign in"}
+        </Link>
       </nav>
       <Disclaimer />
     </footer>

@@ -18,6 +18,9 @@ export type Forecast = {
   currentPrice: number;
   sevenDay: ForecastHorizon;
   thirtyDay: ForecastHorizon;
+  summary: string;
+  bullFactors: string[];
+  bearFactors: string[];
   reasons: string[];
   risks: string[];
   sources: ForecastSource[];
@@ -37,15 +40,19 @@ export type ForecastResult =
       status: "available";
       forecast: Forecast;
       cached?: boolean;
+      /** Server-only dispatch receipt; stripped by secure-generation. */
+      providerReceipt?: string;
     }
   | {
       provider: ForecastProviderId;
       status: Exclude<ForecastStatus, "available">;
       message: string;
+      failureDisposition?: "confirmed" | "ambiguous";
     };
 export interface ForecastProvider {
   readonly id: ForecastProviderId;
   readonly label: string;
+  readonly model?: string;
   configured(): boolean;
   forecast(snapshot: TechnicalSnapshot): Promise<ForecastResult>;
 }

@@ -83,11 +83,9 @@ Options and Futures remain inaccessible because no legitimate data provider is c
 
 ## Live admin security and data
 
-Admin access has two independent server-side gates:
+The current local admin foundation replaces the V2 email gates with a Supabase-backed role keyed by immutable Auth user UUID. Server routes and actions call the database tradex_is_admin predicate. RLS and existing live-admin RPCs use the same predicate. Ordinary users cannot change their roles or gain access through user metadata.
 
-1. the authenticated email must pass the existing `TRADEX_ADMIN_EMAILS` server environment allowlist;
-2. the same normalized email must exist in the locked `tradex_admins` database allowlist checked by SECURITY DEFINER RPCs.
-
+See [ADMIN_DAILY_CALLS.md](ADMIN_DAILY_CALLS.md) for the development migration and safe owner-only role assignment. Apply the new migration only to an isolated development database while this phase remains local only. Historical V2 allowlist seeding below applies only to the previous deployment; it is not the current role-assignment method.
 No service-role key is required or exposed. Browser code never queries `auth.users`. The admin pages call narrow RPCs that return only required account, membership, usage and aggregate fields. Normal and anonymous callers are rejected. Manual plan assignment runs through `admin_set_membership`, validates the plan, requires the database admin gate and records the previous/new plan plus acting admin email in `membership_audit_log`.
 
 The overview, users, memberships, transaction history, product analytics and AI status pages use live Supabase values. There are no example users, fake MRR or demo disclosure. Provider status checks only whether a server key is configured; key values are never shown.
@@ -111,6 +109,6 @@ The placeholder must be replaced privately. Do not put the real address in docum
 
 ## Configuration states and deliberate limits
 
-Required local variables remain `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `TWELVE_DATA_API_KEY`. `TRADEX_ADMIN_EMAILS` enables the first admin gate. `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are optional; absent keys are the expected V2 review state.
+Required local variables remain `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `TWELVE_DATA_API_KEY`. `TRADEX_ADMIN_EMAILS` is retained only for previous deployments; current local access uses database roles. `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` are optional; absent keys are the expected V2 review state.
 
 V2 does not implement Stripe, checkout, real payments, options/futures data, automated stock picks or personalized investment advice. OpenAI and Anthropic code is tested with mocks only until official keys are supplied.

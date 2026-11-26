@@ -1,3 +1,4 @@
+import { BrandTagline } from "@/components/brand-tagline";
 import Link from "next/link";
 import {
   Activity,
@@ -48,6 +49,7 @@ export default function Home() {
   return (
     <main id="main-content" className="marketing-page landing-v2">
       <MarketingHeader />
+      <BrandTagline />
       <section className="launch-hero">
         <div>
           <span className="launch-pill">CONNECTED MARKET INTELLIGENCE</span>

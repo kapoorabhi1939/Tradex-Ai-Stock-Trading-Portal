@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { internalUserAllowed } from "@/lib/internal-testing";
 import { redirect } from "next/navigation";
 import { ArrowLeft, LockKeyhole, Check } from "lucide-react";
 import { Brand, DemoBadge } from "@/components/ui";
@@ -20,7 +21,8 @@ export default async function Login({
     const {
       data: { user },
     } = await db.auth.getUser();
-    if (user) redirect(safeDestination(params.next));
+    if (user && internalUserAllowed(user.id))
+      redirect(safeDestination(params.next));
   }
   return (
     <main id="main-content" className="login-page">

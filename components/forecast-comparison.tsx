@@ -15,7 +15,7 @@ const providerName = {
 } as const;
 const providerDetail = {
   tradex: "Deterministic technical model",
-  openai: "OpenAI web research",
+  openai: "OpenAI independent analysis",
   anthropic: "Anthropic web research",
 } as const;
 const compact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -35,12 +35,18 @@ function ForecastCard({
   currency: string;
 }) {
   if (result.status !== "available") {
+    const unavailableTitle =
+      result.status === "not_connected"
+        ? "Not connected"
+        : result.status === "rate_limited"
+          ? "Rate limited"
+          : "Temporarily unavailable";
     return (
       <article className="forecast-card forecast-unavailable">
         <div className="forecast-card-head">
           <div>
             <span className="eyebrow">{providerName[result.provider]}</span>
-            <h3>Not connected</h3>
+            <h3>{unavailableTitle}</h3>
           </div>
           <ShieldAlert size={20} />
         </div>
@@ -48,6 +54,9 @@ function ForecastCard({
         <small>
           No forecast or source is shown without a verified provider response.
         </small>
+        {result.status !== "not_connected" && (
+          <small>Refresh this page to retry the forecast.</small>
+        )}
       </article>
     );
   }
@@ -90,8 +99,16 @@ function ForecastCard({
       </div>
       <div className="forecast-evidence">
         <strong>Why</strong>
+        <p className="forecast-summary">{forecast.summary}</p>
+        <strong>Bullish factors</strong>
         <ul className="forecast-reasons">
-          {forecast.reasons.slice(0, 3).map((reason) => (
+          {forecast.bullFactors.slice(0, 3).map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+        <strong>Bearish factors</strong>
+        <ul className="forecast-reasons forecast-risks">
+          {forecast.bearFactors.slice(0, 3).map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
@@ -102,6 +119,9 @@ function ForecastCard({
           ))}
         </ul>
       </div>
+      <small className="forecast-generated">
+        Generated {new Date(forecast.generatedAt).toLocaleString("en-US")}
+      </small>
       {forecast.sources.length > 0 && (
         <div className="forecast-sources">
           <strong>Research sources</strong>
@@ -129,7 +149,12 @@ export function ForecastComparison({
 }: {
   snapshot: TechnicalSnapshot;
   results: ForecastResult[];
-  usage: { used: number; allowance: number; period: string };
+  usage: {
+    used: number;
+    allowance: number;
+    period: string;
+    unlimited?: boolean;
+  };
 }) {
   const available = results
     .filter(
@@ -178,7 +203,9 @@ export function ForecastComparison({
           </h2>
         </div>
         <span className="usage-pill">
-          {usage.used} / {usage.allowance} AI forecasts · {usage.period}
+          {usage.unlimited
+            ? "Local demo · unlimited AI forecasts"
+            : `${usage.used} / ${usage.allowance} AI forecasts · ${usage.period}`}
         </span>
       </div>
       <div className="forecast-grid">
@@ -195,7 +222,10 @@ export function ForecastComparison({
           <span className="eyebrow">MODEL AGREEMENT</span>
           <strong>{agreement.label}</strong>
         </div>
-        <span>Available models: {agreement.availableModels.join(", ")}</span>
+        <span>
+          {available.length} / {results.length} providers connected · Available
+          models: {agreement.availableModels.join(", ")}
+        </span>
       </div>
       <div className="forecast-summary-grid">
         <Panel>
@@ -217,7 +247,9 @@ export function ForecastComparison({
                 <strong>{providerName[forecast.provider]}</strong>
                 <span>{forecast.direction}</span>
                 <span>{forecast.confidence}%</span>
-                <span>{price(forecast.sevenDay.target, snapshot.currency)}</span>
+                <span>
+                  {price(forecast.sevenDay.target, snapshot.currency)}
+                </span>
                 <span>
                   {price(forecast.thirtyDay.target, snapshot.currency)}
                 </span>
@@ -233,7 +265,9 @@ export function ForecastComparison({
           <div className="takeaway-icon">
             <Sparkles size={20} />
           </div>
-          <p className="eyebrow">TRADEX TAKEAWAY</p>
+          <p className="eyebrow">
+            {available.length > 1 ? "MODEL TAKEAWAY" : "TRADEX TAKEAWAY"}
+          </p>
           <h3>{takeaway.label}</h3>
           <span className="takeaway-action">
             <Gauge size={15} /> {takeaway.action}

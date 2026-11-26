@@ -24,3 +24,12 @@ test-results/
 output/playwright/
 
 .cache/
+
+# Private tooling, browser state and generated QA output
+supabase/.temp/
+output/
+*.private.*
+*.pem
+*.key
+storage-state*.json
+/h2

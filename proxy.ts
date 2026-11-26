@@ -5,7 +5,7 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const path = request.nextUrl.pathname;
   const protectedRoute =
-    /^\/(dashboard|markets|research|insights|portfolio|alerts|settings|admin)(\/|$)/.test(
+    /^\/(strategies|support|plans|recommendations|movers|calls|dashboard|markets|research|insights|portfolio|alerts|settings|admin)(\/|$)/.test(
       path,
     );
   if (!supabaseConfigured()) {
@@ -50,6 +50,12 @@ export async function proxy(request: NextRequest) {
 }
 export const config = {
   matcher: [
+    "/strategies/:path*",
+    "/calls/:path*",
+    "/support/:path*",
+    "/plans/:path*",
+    "/recommendations/:path*",
+    "/movers/:path*",
     "/dashboard/:path*",
     "/markets/:path*",
     "/research/:path*",

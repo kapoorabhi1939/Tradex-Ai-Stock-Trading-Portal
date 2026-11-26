@@ -51,7 +51,9 @@ export function alertFields(form: FormData) {
 export function safeDestination(value: unknown) {
   if (
     typeof value !== "string" ||
-    !/^\/(dashboard|research|portfolio|alerts|settings)(\/|\?|$)/.test(value) ||
+    !/^\/(strategies|support|plans|recommendations|movers|calls|dashboard|research|portfolio|alerts|settings)(\/|\?|$)/.test(
+      value,
+    ) ||
     /[\\\r\n]/.test(value)
   )
     return "/dashboard";
@@ -61,7 +63,7 @@ export function safeDestination(value: unknown) {
 export function safeLoginRequest(value: unknown) {
   if (
     typeof value !== "string" ||
-    !/^\/(dashboard|markets|research|portfolio|alerts|insights|settings|admin)(\/|\?|$)/.test(
+    !/^\/(strategies|support|plans|recommendations|movers|calls|dashboard|markets|research|portfolio|alerts|insights|settings|admin)(\/|\?|$)/.test(
       value,
     ) ||
     /[\\\r\n]/.test(value)

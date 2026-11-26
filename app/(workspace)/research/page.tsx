@@ -12,6 +12,18 @@ export default async function Research() {
         title="Find your next perspective."
         description="Research U.S.-listed stocks and ETFs, with other supported markets available by symbol."
       />
+      <Panel>
+        <h2>Choose your research</h2>
+        <div className="discovery-links">
+          <Link href="/research/agents">
+            Five-agent research & saved results ↗
+          </Link>
+          <Link href="/research/scanner">Market Scanner & discovery ↗</Link>
+          <Link href="/strategies/algo">Algorithmic Trading Terminal ↗</Link>
+          <Link href="/research/indices">Index closing forecast ↗</Link>
+          <Link href="/strategies">Python Strategy Lab ↗</Link>
+        </div>
+      </Panel>
       <Panel className="research-discovery">
         <span className="eyebrow">EXPLORE THE MARKETS</span>
         <h2>Every idea starts with a closer look.</h2>

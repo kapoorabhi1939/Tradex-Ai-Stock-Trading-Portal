@@ -1,0 +1,196 @@
+{
+  "targetProjectRef": "xukxyovhsfwpqpzlhsml",
+  "approvalStatus": "ALL_EXPLICITLY_APPROVED_DATABASE_SETUP_SCOPES_COMPLETE_RUNTIME_PAUSED",
+  "databaseWritesExecuted": 7,
+  "items": [
+    {
+      "id": "M1-P2",
+      "scope": "Revoke authenticated MAINTAIN on six existing Migration 1 tables only",
+      "file": "docs/TRADEX_DEV_PROPOSED_M1_P2_MAINTAIN.sql",
+      "sha256": "025c1a98fae8431f4ae25d0e11d02f7f5f8dce8389a97561f8a8606bc8bb777d",
+      "approvalStatus": "APPROVED_AND_EXECUTED",
+      "result": "VERIFIED_PASS",
+      "startedAt": "2026-10-27T18:36:09.083Z",
+      "completedAt": "2026-10-27T18:36:14.626Z",
+      "verifiedAt": "2026-10-27T18:36:37.641Z"
+    },
+    {
+      "id": "M2-P1",
+      "scope": "Revoke PUBLIC/anon/authenticated EXECUTE on the two trigger helpers and internal admin guard only",
+      "file": "docs/TRADEX_DEV_PROPOSED_M2_P1_HELPER_ACL.sql",
+      "sha256": "302acd9fb63bf75246dc99d38507fda5680de5c6347fd09dbc3e20b086a44c4c",
+      "approvalStatus": "APPROVED_AND_EXECUTED",
+      "result": "VERIFIED_PASS",
+      "startedAt": "2026-10-27T18:37:02.559Z",
+      "completedAt": "2026-10-27T18:37:08.023Z",
+      "verifiedAt": "2026-10-27T18:37:31.186Z"
+    },
+    {
+      "id": "HISTORY-1-2",
+      "scope": "Record only the original manually applied Migration 1 and Migration 2 as applied; never rerun their SQL",
+      "command": [
+        "supabase",
+        "migration",
+        "repair",
+        "--linked",
+        "--project-ref",
+        "xukxyovhsfwpqpzlhsml",
+        "--status",
+        "applied",
+        "202609100001",
+        "202609160001"
+      ],
+      "gate": "After explicit history-write approval, corrected verification, source hash check and fresh empty-history confirmation. Confirm required CLI history infrastructure/login-role effects in approval scope before invoking.",
+      "approvalStatus": "APPROVED_AND_EXECUTED",
+      "result": "VERIFIED_PASS",
+      "startedAt": "2026-10-27T18:47:34.373Z",
+      "completedAt": "2026-10-27T18:47:48.524Z",
+      "verifiedAt": "2026-10-27T18:48:33.713Z",
+      "remoteHistory": [
+        {
+          "name": "tradex_mvp",
+          "version": "202609100001"
+        },
+        {
+          "name": "tradex_v2",
+          "version": "202609160001"
+        }
+      ],
+      "applicationObjectsRecreated": false,
+      "originalMigrationsReexecuted": false
+    },
+    {
+      "id": "BATCH-3-5",
+      "approvalStatus": "APPROVED_AND_EXECUTED",
+      "result": "VERIFIED_PASS",
+      "projectRef": "xukxyovhsfwpqpzlhsml",
+      "stages": [
+        {
+          "stage": 3,
+          "file": "202610070001_admin_roles_daily_calls.sql",
+          "sha256": "07cce3e57ae5b61376440ee255bd8c27e3d0267723015e740603aa5783faa4aa",
+          "startedAt": "2026-10-27T19:09:00.433Z",
+          "appliedAt": "2026-10-27T19:09:21.561Z",
+          "verifiedAt": "2026-10-27T19:10:11.046Z",
+          "status": "VERIFIED_PASS"
+        },
+        {
+          "stage": 4,
+          "file": "202610200001_login_notification_outbox.sql",
+          "sha256": "b93ce1b1756d24b34b13c806476c9952b8d0f2f46707504274391b2e907cba6d",
+          "startedAt": "2026-10-27T19:11:44.577Z",
+          "appliedAt": "2026-10-27T19:12:03.397Z",
+          "verifiedAt": "2026-10-27T19:12:54.110Z",
+          "status": "VERIFIED_PASS"
+        },
+        {
+          "stage": 5,
+          "file": "202610270001_editorial_support.sql",
+          "sha256": "664dde8b54df1932e6b971cc0f83822aa4fc5963a93ee75bd2c6d3205e098e85",
+          "startedAt": "2026-10-27T19:14:28.114Z",
+          "appliedAt": "2026-10-27T19:14:53.748Z",
+          "verifiedAt": "2026-10-27T19:15:41.403Z",
+          "status": "VERIFIED_PASS"
+        }
+      ],
+      "runtimeUsersApproval": "NOT_AUTHORIZED",
+      "notifications": "NOT_ACTIVATED",
+      "payments": "NOT_ACTIVATED"
+    },
+    {
+      "id": "M6-AI-SECURITY",
+      "scope": "Apply only the additive AI quota/cache/membership/alert hardening migration to TradeX Dev after fresh identity/history/baseline verification",
+      "projectRef": "xukxyovhsfwpqpzlhsml",
+      "file": "supabase/migrations/202610280001_ai_security_hardening.sql",
+      "sha256": "83d0bbcda88691536a85c3afa6ceb2edd275b71fcd6764add05866c5ad8024c1",
+      "approvalStatus": "APPROVED_AND_EXECUTED",
+      "localResult": "PASS_26_NATIVE_SECURITY_GROUPS_125_REGRESSIONS",
+      "plan": "docs/TRADEX_AI_HARDENING_DEV_APPLY_PLAN.md",
+      "verifier": "docs/TRADEX_AI_HARDENING_VERIFY.sql",
+      "remoteWritesThisPhase": 1,
+      "officialHistoryRecorded": true,
+      "result": "VERIFIED_PASS",
+      "startedAt": "2026-10-29T05:37:33.798Z",
+      "appliedAt": "2026-10-29T05:37:53.915Z",
+      "verifiedAt": "2026-10-29T05:40:18.354Z",
+      "verification": {
+        "result": "VERIFIED_PASS",
+        "projectRef": "xukxyovhsfwpqpzlhsml",
+        "postgres": "17.11",
+        "version": "202610280001",
+        "sha256": "83d0bbcda88691536a85c3afa6ceb2edd275b71fcd6764add05866c5ad8024c1",
+        "officialAppliedVersions": [
+          "202609100001",
+          "202609160001",
+          "202610070001",
+          "202610200001",
+          "202610270001",
+          "202610280001"
+        ],
+        "hardeningChecks": "12/12",
+        "fullNativeMetadataContractMatch": true,
+        "tables": 23,
+        "rlsTables": 23,
+        "policies": 23,
+        "functions": 36,
+        "indexes": 50,
+        "triggers": 13,
+        "unchangedDataFingerprints": 21,
+        "allRetainedFixtureCountsUnchanged": true,
+        "membershipAndRuntimeBoundaryChecks": "7/7",
+        "historyClientIsolationChecks": 16,
+        "unexpectedDifferences": 0,
+        "remoteRuntimeTesting": false,
+        "realProviderCalls": 0,
+        "newUsers": 0,
+        "adminAssignments": 0,
+        "unlimitedModeEnabled": false,
+        "runtimeSettingsChecks": "3/3",
+        "serverServiceCredentialPresent": false,
+        "serverCredentialValidityTested": false,
+        "officialCliLocalRemoteListMatch": true,
+        "pendingMigrationVersions": [],
+        "auxiliaryCliDisplayAssertionIssueResolved": true
+      },
+      "writeUnit": "one approved official CLI migration push including its history entry"
+    }
+  ],
+  "manualCorrection": {
+    "id": "M1-P1",
+    "file": "docs/TRADEX_DEV_M1_PRIVILEGE_CORRECTION.sql",
+    "sha256": "dc25ffbe9c00f49283197ab403a60fa74b2463fb624483bed127570469dd23a8",
+    "ownerReportedApplied": true,
+    "cliHistoryVersionInvented": false
+  },
+  "originalMigrations": [
+    {
+      "file": "supabase/migrations/202609100001_tradex_mvp.sql",
+      "sha256": "fba2fdf495f414492b61f1139686025d14785d1fca8c4b1312afea8eb1074fdc"
+    },
+    {
+      "file": "supabase/migrations/202609160001_tradex_v2.sql",
+      "sha256": "42d0287b2034771aa067f522ad6f5b9b2c46e467aa4a9426f441cdc168b3d8d6"
+    },
+    {
+      "file": "supabase/migrations/202610070001_admin_roles_daily_calls.sql",
+      "sha256": "07cce3e57ae5b61376440ee255bd8c27e3d0267723015e740603aa5783faa4aa"
+    },
+    {
+      "file": "supabase/migrations/202610200001_login_notification_outbox.sql",
+      "sha256": "b93ce1b1756d24b34b13c806476c9952b8d0f2f46707504274391b2e907cba6d"
+    },
+    {
+      "file": "supabase/migrations/202610270001_editorial_support.sql",
+      "sha256": "664dde8b54df1932e6b971cc0f83822aa4fc5963a93ee75bd2c6d3205e098e85"
+    }
+  ],
+  "prohibited": [
+    "Production connection",
+    "database reset/drop",
+    "user creation/admin assignment",
+    "migrations 3-5 before separate batch approval",
+    "commits/push/deploy/VPS changes"
+  ],
+  "databaseWriteUnit": "approved top-level setup operations: two ACL correction transactions, one history repair, three original migration pushes and one AI-hardening migration push; excludes prior separately authorized runtime fixtures and is not an SQL statement count",
+  "remainingMigrationsApproval": "APPROVED_AND_EXECUTED_VERIFIED_PASS"
+}

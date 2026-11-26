@@ -192,6 +192,12 @@ export function createTradexForecast(snapshot: TechnicalSnapshot): Forecast {
     currentPrice: snapshot.currentPrice,
     sevenDay: forecastRange(snapshot, composite, 5, direction),
     thirtyDay: forecastRange(snapshot, composite, 21, direction),
+    summary:
+      "Tradex's deterministic technical factors currently indicate a " +
+      direction +
+      " setup.",
+    bullFactors: [momentumDescription, averageDescription],
+    bearFactors: [levelDescription],
     reasons: [momentumDescription, averageDescription, levelDescription],
     risks,
     sources: [],

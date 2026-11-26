@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { WorkspaceHub } from "@/components/workspace-hub";
 import { getWorkspace } from "@/lib/workspace";
-import { getAsset, market } from "@/lib/market-data/provider";
+import { getAsset, getInstrument, market } from "@/lib/market-data/provider";
+import { loadAccessibleAsset } from "@/lib/asset-access";
+import { getUserPlan } from "@/lib/membership/server";
+import { LockedFeature } from "@/components/product-surfaces";
 import { valuePortfolio } from "@/lib/market-data/analytics";
 import {
   Panel,
@@ -20,23 +24,27 @@ export default async function Dashboard({
 }: {
   searchParams: Promise<{ symbol?: string }>;
 }) {
-  const data = await getWorkspace(),
-    params = await searchParams;
+  const [data, membership, params] = await Promise.all([
+    getWorkspace(),
+    getUserPlan(),
+    searchParams,
+  ]);
   let selected = "AAPL";
   try {
     selected = symbolKey(params.symbol ?? "AAPL");
   } catch {}
+  const access = await loadAccessibleAsset(selected, membership.plan, {
+    instrument: getInstrument,
+    asset: getAsset,
+  });
   const symbols = [
     ...new Set([
-      selected,
+      ...(access.status === "available" ? [selected] : []),
       ...data.watchlist.map((i) => i.ticker),
       ...data.holdings.map((h) => h.ticker),
     ]),
   ];
-  const [asset, quotes] = await Promise.all([
-      getAsset(selected),
-      market.quotes(symbols),
-    ]),
+  const quotes = await market.quotes(symbols),
     portfolio = valuePortfolio(data.holdings, quotes);
   return (
     <>
@@ -45,6 +53,7 @@ export default async function Dashboard({
         title="Market overview"
         description="A focused view of your markets, positions and next move."
       />
+      <WorkspaceHub />
       <div className="market-ribbon">
         {symbols.slice(0, 5).map((s) => {
           const q = quotes[s]?.data;
@@ -70,13 +79,30 @@ export default async function Dashboard({
           );
         })}
       </div>
-      <MarketWorkspace
-        asset={asset}
-        lens
-        saved={data.watchlist.some(
-          (i) => i.ticker === asset.quote.data?.symbol,
-        )}
-      />
+      {access.status === "available" ? (
+        <MarketWorkspace
+          asset={access.asset}
+          lens
+          saved={data.watchlist.some(
+            (i) => i.ticker === access.asset.quote.data?.symbol,
+          )}
+        />
+      ) : access.status === "restricted" ? (
+        <LockedFeature
+          title={`${access.instrument.name || selected} Market Lens`}
+          plan={access.requiredPlan}
+        >
+          This market category is available on the {access.requiredPlan} plan.
+        </LockedFeature>
+      ) : (
+        <Panel>
+          <h2>Market Lens access unavailable</h2>
+          <p>
+            Tradex could not verify this instrument category. Try again when
+            market discovery is available.
+          </p>
+        </Panel>
+      )}
       <div className="lower-grid">
         <Panel>
           <SectionTitle

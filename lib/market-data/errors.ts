@@ -1,4 +1,5 @@
 export type ErrorCode =
+  | "restricted"
   | "configuration"
   | "rate_limit"
   | "unavailable"
@@ -7,13 +8,15 @@ export type ErrorCode =
 export class MarketDataError extends Error {
   constructor(public code: ErrorCode) {
     super(
-      code === "configuration"
-        ? "Market data is not configured."
-        : code === "rate_limit"
-          ? "Market data is busy. Please try again shortly."
-          : code === "not_found"
-            ? "Instrument not found or unavailable on this connection."
-            : "Market data temporarily unavailable.",
+      code === "restricted"
+        ? "Provider data is restricted in this internal test environment."
+        : code === "configuration"
+          ? "Market data is not configured."
+          : code === "rate_limit"
+            ? "Market data is busy. Please try again shortly."
+            : code === "not_found"
+              ? "Instrument not found or unavailable on this connection."
+              : "Market data temporarily unavailable.",
     );
   }
 }

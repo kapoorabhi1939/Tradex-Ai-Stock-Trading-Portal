@@ -6,34 +6,58 @@ import type {
   ForecastSource,
 } from "./types";
 
+const forecastCoreProperties = {
+  direction: { type: "string", enum: ["bullish", "neutral", "bearish"] },
+  confidence: { type: "integer" },
+  sevenDay: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      target: { type: "number" },
+      low: { type: "number" },
+      high: { type: "number" },
+    },
+    required: ["target", "low", "high"],
+  },
+  thirtyDay: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      target: { type: "number" },
+      low: { type: "number" },
+      high: { type: "number" },
+    },
+    required: ["target", "low", "high"],
+  },
+  summary: { type: "string" },
+  bullFactors: { type: "array", items: { type: "string" } },
+  bearFactors: { type: "array", items: { type: "string" } },
+  risks: { type: "array", items: { type: "string" } },
+} as const;
+
+const coreRequired = [
+  "direction",
+  "confidence",
+  "sevenDay",
+  "thirtyDay",
+  "summary",
+  "bullFactors",
+  "bearFactors",
+  "risks",
+] as const;
+
+export const openAIForecastJsonSchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: forecastCoreProperties,
+  required: coreRequired,
+} as const;
+
 export const externalForecastJsonSchema = {
   type: "object",
   additionalProperties: false,
   properties: {
-    direction: { type: "string", enum: ["bullish", "neutral", "bearish"] },
-    confidence: { type: "integer" },
-    sevenDay: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        target: { type: "number" },
-        low: { type: "number" },
-        high: { type: "number" },
-      },
-      required: ["target", "low", "high"],
-    },
-    thirtyDay: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        target: { type: "number" },
-        low: { type: "number" },
-        high: { type: "number" },
-      },
-      required: ["target", "low", "high"],
-    },
-    reasons: { type: "array", items: { type: "string" }, minItems: 1 },
-    risks: { type: "array", items: { type: "string" }, minItems: 1 },
+    ...forecastCoreProperties,
     sources: {
       type: "array",
       items: {
@@ -41,7 +65,7 @@ export const externalForecastJsonSchema = {
         additionalProperties: false,
         properties: {
           title: { type: "string" },
-          url: { type: "string", format: "uri" },
+          url: { type: "string" },
           publisher: { type: "string" },
           publishedAt: { type: "string" },
         },
@@ -50,16 +74,7 @@ export const externalForecastJsonSchema = {
     },
     researchPerformed: { type: "boolean" },
   },
-  required: [
-    "direction",
-    "confidence",
-    "sevenDay",
-    "thirtyDay",
-    "reasons",
-    "risks",
-    "sources",
-    "researchPerformed",
-  ],
+  required: [...coreRequired, "sources", "researchPerformed"],
 } as const;
 
 const record = (value: unknown): Record<string, unknown> => {
@@ -72,14 +87,21 @@ const finite = (value: unknown) => {
     throw new Error("Forecast prices must be finite numbers.");
   return value;
 };
+const text = (value: unknown, field: string, maximum = 700) => {
+  if (typeof value !== "string") throw new Error(field + " must be text.");
+  const normalized = value.trim();
+  if (!normalized || normalized.length > maximum)
+    throw new Error(field + " is invalid.");
+  return normalized;
+};
 const textList = (value: unknown, field: string) => {
   if (!Array.isArray(value) || value.length < 1 || value.length > 8)
-    throw new Error(`${field} must contain between one and eight items.`);
+    throw new Error(field + " must contain between one and eight items.");
   const items = value.map((item) =>
     typeof item === "string" ? item.trim() : "",
   );
   if (items.some((item) => !item || item.length > 500))
-    throw new Error(`${field} contains an invalid item.`);
+    throw new Error(field + " contains an invalid item.");
   return items;
 };
 function horizon(value: unknown) {
@@ -135,6 +157,7 @@ export function normalizeExternalForecast(
     model: string;
     snapshot: TechnicalSnapshot;
     generatedAt?: string;
+    researchPerformed?: boolean;
   },
 ): Forecast {
   const item = record(value);
@@ -144,8 +167,24 @@ export function normalizeExternalForecast(
   const confidence = finite(item.confidence);
   if (!Number.isInteger(confidence) || confidence < 0 || confidence > 100)
     throw new Error("Forecast confidence must be an integer from 0 to 100.");
-  if (typeof item.researchPerformed !== "boolean")
-    throw new Error("Forecast research state is missing.");
+
+  const outputResearch =
+    typeof item.researchPerformed === "boolean"
+      ? item.researchPerformed
+      : false;
+  const researchPerformed = context.researchPerformed ?? outputResearch;
+  if (
+    context.researchPerformed !== undefined &&
+    typeof item.researchPerformed === "boolean" &&
+    context.researchPerformed !== item.researchPerformed
+  )
+    throw new Error("Forecast research state is inconsistent.");
+
+  const summary = text(item.summary, "Summary");
+  const bullFactors = textList(item.bullFactors, "Bull factors");
+  const bearFactors = textList(item.bearFactors, "Bear factors");
+  const risks = textList(item.risks, "Risks");
+
   return {
     provider: context.provider,
     model: context.model,
@@ -154,11 +193,14 @@ export function normalizeExternalForecast(
     currentPrice: context.snapshot.currentPrice,
     sevenDay: horizon(item.sevenDay),
     thirtyDay: horizon(item.thirtyDay),
-    reasons: textList(item.reasons, "Reasons"),
-    risks: textList(item.risks, "Risks"),
-    sources: sources(item.sources, item.researchPerformed),
+    summary,
+    bullFactors,
+    bearFactors,
+    reasons: [...bullFactors, ...bearFactors],
+    risks,
+    sources: sources(item.sources ?? [], researchPerformed),
     generatedAt: context.generatedAt ?? new Date().toISOString(),
     marketDataTimestamp: context.snapshot.marketDataTimestamp,
-    researchPerformed: item.researchPerformed,
+    researchPerformed,
   };
 }

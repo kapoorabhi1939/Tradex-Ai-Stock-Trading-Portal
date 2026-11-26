@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { internalTesting } from "@/lib/internal-testing";
 import { ArrowLeft, CheckCircle2, LockKeyhole } from "lucide-react";
 import { signUp } from "@/app/actions/auth";
 import { SignupForm } from "@/components/signup-form";
@@ -11,9 +12,31 @@ export default async function Signup({
 }: {
   searchParams: Promise<{ plan?: string }>;
 }) {
+  if (internalTesting())
+    return (
+      <main id="main-content" className="signup-page">
+        <Brand />
+        <section className="panel">
+          <h1>Private team testing</h1>
+          <p>
+            Public registration is disabled for this testing environment. Ask
+            the workspace administrator for an individually authorized account.
+          </p>
+          <Link href="/login" className="button">
+            Sign in
+          </Link>
+        </section>
+      </main>
+    );
   const requested = (await searchParams).plan;
   const plan =
-    requested === "plus" ? "Plus" : requested === "pro" ? "Pro" : "Free";
+    requested === "plus"
+      ? "Plus"
+      : requested === "pro"
+        ? "Pro"
+        : requested === "elite"
+          ? "Elite"
+          : "Free";
   return (
     <main id="main-content" className="signup-page">
       <header>

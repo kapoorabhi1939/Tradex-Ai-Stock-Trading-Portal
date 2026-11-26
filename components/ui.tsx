@@ -8,9 +8,9 @@ import {
 import type { ReactNode } from "react";
 import type { SignalDirection } from "@/lib/signals";
 import { percent } from "@/lib/format";
-export function Brand() {
+export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <Link href="/" className="brand" aria-label="Tradex AI home">
+    <Link href={href} className="brand" aria-label="Tradex AI home">
       <span className="brand-mark">
         <Activity size={23} />
       </span>

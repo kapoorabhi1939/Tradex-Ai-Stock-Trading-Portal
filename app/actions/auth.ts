@@ -1,11 +1,13 @@
 "use server";
+import { internalTesting, internalUserAllowed } from "@/lib/internal-testing";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/supabase/config";
 import { validateSignup } from "@/lib/signup";
-import { isAdminEmail } from "@/lib/admin";
+import { hasAdminRole } from "@/lib/admin";
 import { loginDestination } from "@/lib/validation";
+import { scheduleLoginNotification } from "@/lib/login-notifications/server";
 
 export type FormState = { error?: string; success?: string };
 
@@ -53,6 +55,13 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
             ? "Confirm your email before signing in."
             : "Sign-in failed. Check your email and password, or try again shortly.",
       };
+    if (data.user && !internalUserAllowed(data.user.id)) {
+      await db.auth.signOut({ scope: "local" });
+      return {
+        error:
+          "This internal testing environment is restricted to approved accounts.",
+      };
+    }
     if (data.user) {
       const displayName =
         typeof data.user.user_metadata?.display_name === "string"
@@ -60,10 +69,8 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
           : "";
       await ensureProfile(db, data.user.id, displayName);
     }
-    destination = loginDestination(
-      form.get("next"),
-      isAdminEmail(data.user?.email),
-    );
+    destination = loginDestination(form.get("next"), await hasAdminRole(db));
+    scheduleLoginNotification(db, data.session?.access_token, data.user?.id);
   } catch {
     return {
       error: "Unable to reach authentication. Please try again shortly.",
@@ -74,6 +81,11 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
+  if (internalTesting())
+    return {
+      error:
+        "Registration is restricted for internal testing. Request an individual account from the workspace administrator.",
+    };
   if (!supabaseConfigured())
     return {
       error:

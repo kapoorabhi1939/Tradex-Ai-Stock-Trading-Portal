@@ -10,14 +10,24 @@ import {
   Settings,
   Users,
   ArrowLeft,
+  ClipboardList,
+  TrendingUp,
+  LifeBuoy,
+  Bell,
 } from "lucide-react";
 import { Brand } from "./ui";
 
 const items = [
-  ["/admin", "Overview", Gauge],
+  ["/admin", "Dashboard", Gauge],
+  ["/admin/daily-calls", "Daily Calls", ClipboardList],
+  ["/admin/recommended-stocks", "Recommended Stocks", TrendingUp],
+  ["/admin/gainers-losers", "Top Gainers / Losers", BarChart3],
+  ["/admin/payments", "Payments", CreditCard],
   ["/admin/users", "Users", Users],
   ["/admin/subscriptions", "Subscriptions", CreditCard],
   ["/admin/insights", "Insights", FileText],
+  ["/admin/support", "Support Tickets", LifeBuoy],
+  ["/admin/notifications", "Login Notifications", Bell],
   ["/admin/analytics", "Analytics", BarChart3],
   ["/admin/ai", "AI providers", Bot],
   ["/admin/settings", "Settings", Settings],
@@ -36,6 +46,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               key={href}
               href={href}
               className={pathname === href ? "active" : ""}
+              aria-current={pathname === href ? "page" : undefined}
             >
               <Icon size={17} />
               {label}

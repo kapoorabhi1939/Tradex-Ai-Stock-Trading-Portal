@@ -1,0 +1,46 @@
+name: Container release check
+on:
+  push:
+    branches: [codex/unified-release-20261126]
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build locally on the runner (no registry push)
+        run: docker build --tag tradex:release .
+      - name: Start without external networking, credentials or published ports
+        run: |
+          test "$(docker image inspect tradex:release --format '{{.Config.User}}')" = "10001:10001"
+          docker run --detach --name tradex-smoke --network none --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,size=64m --tmpfs /app/.cache:rw,nosuid,nodev,uid=10001,gid=10001,size=64m --tmpfs /app/.next/cache:rw,nosuid,nodev,uid=10001,gid=10001,size=64m -e NEXT_PUBLIC_SUPABASE_URL=https://runtime-config.invalid -e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_container_test tradex:release
+      - name: Verify health, public login and anonymous route protection
+        run: |
+          for attempt in $(seq 1 30); do
+            if docker exec tradex-smoke node -e "fetch('http://127.0.0.1:10000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then break; fi
+            sleep 2
+          done
+          docker exec tradex-smoke node --input-type=module -e "
+            const base='http://127.0.0.1:10000';
+            for (const path of ['/', '/pricing', '/login', '/signup', '/api/health']) {
+              const r=await fetch(base+path);
+              if(r.status!==200) throw Error(path+' returned '+r.status);
+              const body=await r.text();
+              if(path==='/login' && body.includes('Account access unavailable')) throw Error('Runtime Supabase configuration was not read');
+              console.log('PASS public '+path);
+            }
+            for (const path of ['/dashboard', '/portfolio', '/alerts', '/admin']) {
+              const r=await fetch(base+path,{redirect:'manual'});
+              if(![302,303,307,308].includes(r.status)||!r.headers.get('location')?.includes('/login')) throw Error('Unprotected '+path);
+              console.log('PASS anonymous denial '+path);
+            }
+          "
+      - name: Run the original bounded Python engine
+        run: docker exec -i tradex-smoke /opt/venv/bin/python -I -B - < scripts/container-smoke.py
+      - name: Remove only this runner's test container
+        if: always()
+        run: docker rm --force tradex-smoke || true

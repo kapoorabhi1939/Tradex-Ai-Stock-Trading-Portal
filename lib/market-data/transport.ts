@@ -1,3 +1,4 @@
+import { internalProviderAllowed } from "../internal-testing";
 import { MarketDataError, providerError } from "./errors";
 export async function fetchMarketJson(
   endpoint: string,
@@ -5,6 +6,7 @@ export async function fetchMarketJson(
   key: string,
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
+  if (!internalProviderAllowed()) throw new MarketDataError("restricted");
   if (!key) throw new MarketDataError("configuration");
   try {
     const response = await fetcher(

@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { requireUser } from "@/lib/auth";
-import { adminConfigured, isAdminEmail } from "@/lib/admin";
+import { hasAdminRole } from "@/lib/admin";
+import { redirect } from "next/navigation";
 import { normalizePlan } from "@/lib/membership/entitlements";
 import type { PlanKey } from "@/lib/membership/types";
 
@@ -87,22 +88,15 @@ export interface AdminAnalyticsData {
 
 function liveAdminError(detail?: string) {
   return new Error(
-    `Live admin data is unavailable. Apply the Tradex V2 migration and seed the configured admin email in tradex_admins.${detail ? ` ${detail}` : ""}`,
+    `Live admin data is unavailable. Check the Supabase connection and apply the Tradex migrations.${detail ? ` ${detail}` : ""}`,
   );
 }
 
 export const requireLiveAdmin = cache(async () => {
   const { db, user } = await requireUser();
-  if (!adminConfigured() || !isAdminEmail(user.email)) {
-    throw liveAdminError("The server allowlist denied this account.");
-  }
-  const result = await db.rpc("tradex_is_admin");
-  if (result.error || result.data !== true) {
-    throw liveAdminError("The database allowlist denied this account.");
-  }
+  if (!(await hasAdminRole(db))) redirect("/dashboard?notice=admin-required");
   return { db, user };
 });
-
 function numberValue(value: unknown) {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -207,7 +201,7 @@ export const getAdminAIStatus = cache(async (): Promise<AdminAIStatusData> => {
     anthropicCacheEntries: numberValue(row.anthropicCacheEntries),
     openAIConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()),
     anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
-    openAIModel: process.env.OPENAI_FORECAST_MODEL?.trim() || "gpt-5.6-luna",
+    openAIModel: process.env.OPENAI_MODEL?.trim() || "gpt-5.6-luna",
     anthropicModel:
       process.env.ANTHROPIC_FORECAST_MODEL?.trim() || "claude-sonnet-5",
   };

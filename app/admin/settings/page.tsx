@@ -29,7 +29,7 @@ const settings = [
   {
     icon: LockKeyhole,
     title: "Security",
-    detail: "Server and database email allowlists",
+    detail: "Server-checked Supabase roles and database RLS",
     value: "Enforced",
   },
 ] as const;

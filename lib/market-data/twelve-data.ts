@@ -1,3 +1,5 @@
+import { internalProviderAllowed } from "../internal-testing";
+import { isolatedDemoDeployment } from "../deployment-mode";
 import { fetchMarketJson } from "./transport";
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -30,7 +32,14 @@ const state = (globals.tradexMarket ??= {
 });
 const root = path.join(process.cwd(), ".cache", "tradex-market");
 async function cached<T>(key: string, ttl: number, loader: () => Promise<T>) {
-  if (!process.env.TWELVE_DATA_API_KEY) {
+  if (!internalProviderAllowed())
+    return {
+      data: null,
+      stale: false,
+      fetchedAt: null,
+      error: new MarketDataError("restricted").message,
+    };
+  if (isolatedDemoDeployment() || !process.env.TWELVE_DATA_API_KEY) {
     if (process.env.NODE_ENV !== "production")
       console.warn(
         "Market configuration: set TWELVE_DATA_API_KEY in .env.local.",
@@ -65,9 +74,13 @@ async function request(
   endpoint: string,
   params: Record<string, string>,
   credits = 1,
+  minuteLimit = CACHE_POLICY.creditsPerMinute,
+  dayLimit = 750,
+  beforeCredit?: () => void,
 ): Promise<unknown> {
+  if (!internalProviderAllowed()) throw new MarketDataError("restricted");
   const key = process.env.TWELVE_DATA_API_KEY;
-  if (!key) {
+  if (isolatedDemoDeployment() || !key) {
     if (process.env.NODE_ENV !== "production")
       console.warn(
         "Market configuration: set TWELVE_DATA_API_KEY in .env.local.",
@@ -83,10 +96,11 @@ async function request(
   }
   if (
     now < state.blockedUntil ||
-    state.requests.length + credits > CACHE_POLICY.creditsPerMinute ||
-    state.daily + credits > 750
+    state.requests.length + credits > minuteLimit ||
+    state.daily + credits > dayLimit
   )
     throw new MarketDataError("rate_limit");
+  beforeCredit?.();
   state.requests.push(...Array<number>(credits).fill(now));
   state.daily += credits;
   try {
@@ -182,4 +196,56 @@ export async function latestQuote(
   symbol: string,
 ): Promise<MarketResult<MarketQuote>> {
   return (await twelveData.quotes([symbol]))[symbolKey(symbol)];
+}
+
+/** Lab-specific range requests use the original provider transport, cache and quota. */
+export function cachedDailyRange<T>(
+  params: Record<string, string>,
+  parse: (value: unknown) => T,
+  minuteLimit: number,
+  dayLimit: number,
+  beforeCredit?: () => void,
+) {
+  const key = "agent-lab-daily-v1:" + new URLSearchParams(params).toString();
+  return cached(key, CACHE_POLICY.history, async () =>
+    parse(
+      await request(
+        "time_series",
+        params,
+        1,
+        minuteLimit,
+        dayLimit,
+        beforeCredit,
+      ),
+    ),
+  );
+}
+
+/** Server-only research requests share the established cache and provider credit counters. */
+export function cachedResearchSeries(
+  symbol: string,
+  interval: "1day" | "5min",
+) {
+  symbol = symbolKey(symbol);
+  const params = {
+    symbol,
+    interval,
+    outputsize: interval === "1day" ? "260" : "78",
+    timezone: "UTC",
+    order: "ASC",
+    adjust: "splits",
+    ...(interval === "5min" ? { prepost: "false" } : {}),
+  };
+  return cached(
+    "research-series-v1:" + new URLSearchParams(params).toString(),
+    interval === "1day" ? CACHE_POLICY.history : CACHE_POLICY.quote,
+    () =>
+      request(
+        "time_series",
+        params,
+        1,
+        Number(process.env.TRADEX_AGENT_MARKET_CREDITS_PER_MINUTE || 1),
+        Number(process.env.TRADEX_AGENT_MARKET_CREDITS_PER_DAY || 15),
+      ),
+  );
 }

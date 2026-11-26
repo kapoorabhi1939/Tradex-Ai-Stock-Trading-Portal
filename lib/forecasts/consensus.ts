@@ -35,6 +35,18 @@ const providerLabel = (forecast: Forecast) =>
       ? "ChatGPT"
       : "Claude";
 
+function targetSpreadPercent(
+  forecasts: Forecast[],
+  horizon: "sevenDay" | "thirtyDay",
+) {
+  if (forecasts.length < 2) return 0;
+  const targets = forecasts.map((forecast) => forecast[horizon].target);
+  const low = Math.min(...targets);
+  const high = Math.max(...targets);
+  const midpoint = (low + high) / 2;
+  return midpoint > 0 ? ((high - low) / midpoint) * 100 : 0;
+}
+
 export function compareForecasts(forecasts: Forecast[]): ModelAgreement {
   const directionCounts = forecasts.reduce<Record<ForecastDirection, number>>(
     (counts, forecast) => {
@@ -50,11 +62,23 @@ export function compareForecasts(forecasts: Forecast[]): ModelAgreement {
   const tied = ranked.length > 1 && ranked[0][1] === ranked[1][1];
   const leadingDirection = forecasts.length && !tied ? direction : null;
   const availableModels = forecasts.map(providerLabel);
+  const hasBullish = directionCounts.bullish > 0;
+  const hasBearish = directionCounts.bearish > 0;
+  const targetSpread = Math.max(
+    targetSpreadPercent(forecasts, "sevenDay"),
+    targetSpreadPercent(forecasts, "thirtyDay"),
+  );
   let label = "NO MODELS AVAILABLE";
   if (forecasts.length === 1) label = `${availableModels[0]} only`;
-  else if (!leadingDirection) label = "MIXED OUTLOOK";
-  else
-    label = `${count} OF ${forecasts.length} ${leadingDirection.toUpperCase()}`;
+  else if (hasBullish && hasBearish) label = "DIVERGENT OUTLOOK";
+  else if (
+    !leadingDirection ||
+    !forecasts.every((item) => item.direction === direction)
+  )
+    label = "MIXED OUTLOOK";
+  else if (targetSpread <= 5) label = "STRONG AGREEMENT";
+  else if (targetSpread <= 12) label = "GENERAL AGREEMENT";
+  else label = "MIXED OUTLOOK";
   return {
     availableModels,
     directionCounts,
@@ -104,7 +128,15 @@ export function createTradexTakeaway(
   const availability =
     total === 1
       ? "Only the Tradex deterministic forecast is currently available."
-      : `${total} independent model forecasts are currently available.`;
+      : agreement.directionCounts.bullish > 0 &&
+          agreement.directionCounts.bearish > 0
+        ? "Available analyses disagree materially. Review each model's assumptions and risk factors."
+        : agreement.unanimous && agreement.leadingDirection
+          ? (total === 2 ? "Both" : "All") +
+            " available analyses currently lean " +
+            agreement.leadingDirection +
+            "."
+          : "Available analyses present a mixed outlook.";
   const condition =
     snapshot.trend === "bullish"
       ? "The technical trend is positive"
@@ -116,9 +148,36 @@ export function createTradexTakeaway(
     : nearSupport
       ? ", while price is near derived support"
       : "";
+  const sevenDayTargets = forecasts.map((forecast) => forecast.sevenDay.target);
+  const thirtyDayTargets = forecasts.map(
+    (forecast) => forecast.thirtyDay.target,
+  );
+  const targetContext =
+    total > 1
+      ? " Seven-day targets span " +
+        Math.min(...sevenDayTargets).toFixed(2) +
+        "-" +
+        Math.max(...sevenDayTargets).toFixed(2) +
+        " " +
+        snapshot.currency +
+        "; 30-day targets span " +
+        Math.min(...thirtyDayTargets).toFixed(2) +
+        "-" +
+        Math.max(...thirtyDayTargets).toFixed(2) +
+        " " +
+        snapshot.currency +
+        "."
+      : "";
   return {
     label,
     action,
-    summary: `${availability} ${condition}${level}. Watch for confirmation and reassess if price breaks the identified support or resistance range.`,
+    summary:
+      availability +
+      " " +
+      condition +
+      level +
+      "." +
+      targetContext +
+      " Use the evidence and uncertainty ranges as context; the final decision remains yours.",
   };
 }

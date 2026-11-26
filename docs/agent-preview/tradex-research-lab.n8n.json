@@ -1,0 +1,81 @@
+{
+  "name": "TradeX Research Lab - local fixture pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "987f24d9-682e-4f20-8fe7-a0742318b49d",
+      "name": "Manual trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3000/api/agent-preview/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-TradeX-Agent-Lab",
+              "value": "1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"action\": \"analyze\",\n  \"input\": {\n    \"symbols\": [\n      \"AAPL\",\n      \"TSLA\",\n      \"NVDA\"\n    ],\n    \"minimumMomentum\": -20,\n    \"maximumVolatility\": 50,\n    \"data\": \"fixture\",\n    \"reasoning\": \"mock\"\n  }\n}",
+        "options": {
+          "timeout": 50000
+        }
+      },
+      "id": "13762d5c-de01-4459-bf51-665002c942fc",
+      "name": "Run five TradeX agents",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\nconst stages = ['scanner', 'technical', 'research', 'risk', 'coordinator'];\nconst allowed = ['AAPL', 'TSLA', 'NVDA'];\nconst logs = result.logs;\nif (!['completed', 'partial'].includes(result.status) ||\n    result.provenance?.market !== 'fixture' || result.provenance?.reasoning !== 'mock' ||\n    result.usage?.calls !== 0 || !Array.isArray(logs) ||\n    !stages.every((stage) => logs.some((log) => log.stage === stage && log.status === 'completed')) ||\n    !Array.isArray(result.scan?.candidates) || !Array.isArray(result.reports) ||\n    result.reports.length > 3 || !result.reports.every((report) =>\n      allowed.includes(report.candidate?.symbol) && report.series?.source?.kind === 'synthetic' &&\n      typeof report.summary === 'string' && typeof report.risk?.blocked === 'boolean' &&\n      Array.isArray(report.sources))) {\n  throw new Error('TradeX returned an invalid or non-fixture report.');\n}\nreturn [{ json: result }];"
+      },
+      "id": "28c8d7de-f51d-4bad-8799-74932d59e29a",
+      "name": "Validate fixture report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 0]
+    }
+  ],
+  "connections": {
+    "Manual trigger": {
+      "main": [
+        [
+          {
+            "node": "Run five TradeX agents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run five TradeX agents": {
+      "main": [
+        [
+          {
+            "node": "Validate fixture report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "tags": []
+}

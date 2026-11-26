@@ -12,13 +12,20 @@
     "lint": "eslint app components lib proxy.ts tests",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "test:routes": "node scripts/smoke-routes.mjs"
+    "test:routes": "node scripts/smoke-routes.mjs",
+    "dev:db:identify": "node scripts/dev-db.mjs identify",
+    "dev:db:verify": "node scripts/dev-db.mjs verify",
+    "dev:db:test": "node --test tests/dev-db-safety.test.mjs",
+    "test:security": "node --import tsx scripts/test-ai-security.mjs",
+    "dev:local": "node scripts/start-local.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
+    "lightweight-charts": "5.3.0",
     "lucide-react": "^1.44.0",
-    "next": "^16.3.4",
+    "next": "16.4.5",
+    "openai": "^7.27.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "recharts": "^3.10.1",
@@ -31,7 +38,9 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.3.4",
+    "eslint-config-next": "16.4.5",
+    "pg": "8.23.1",
+    "supabase": "2.122.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3"

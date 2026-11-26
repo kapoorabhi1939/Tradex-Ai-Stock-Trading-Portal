@@ -23,6 +23,7 @@ import {
   createOpenAIForecastProvider,
 } from "../lib/forecasts/provider-core";
 import type { Forecast } from "../lib/forecasts/types";
+import { buildOpenAIForecastInput } from "../lib/forecasts/prompt";
 
 const bars: MarketCandle[] = Array.from({ length: 260 }, (_, index) => {
   const close = 100 + index * 0.25;
@@ -61,7 +62,9 @@ function externalPayload(overrides: Record<string, unknown> = {}) {
     confidence: 72,
     sevenDay: { target: 166, low: 160, high: 170 },
     thirtyDay: { target: 172, low: 155, high: 180 },
-    reasons: ["Technical momentum is positive."],
+    summary: "Momentum and trend support a cautious bullish outlook.",
+    bullFactors: ["Technical momentum is positive."],
+    bearFactors: ["Price could stall near resistance."],
     risks: ["Upcoming events can change the outlook."],
     sources: [
       {
@@ -79,11 +82,17 @@ function normalized(
   provider: "openai" | "anthropic",
   direction: Forecast["direction"],
 ): Forecast {
-  return normalizeExternalForecast(externalPayload({ direction }), {
+  const payload = externalPayload(
+    provider === "openai"
+      ? { direction, sources: [], researchPerformed: false }
+      : { direction },
+  );
+  return normalizeExternalForecast(payload, {
     provider,
     model: provider + "-test",
     snapshot,
     generatedAt: "2026-09-16T20:01:00.000Z",
+    researchPerformed: provider === "anthropic",
   });
 }
 
@@ -194,22 +203,28 @@ test("higher volatility widens forecast ranges and moderates confidence", () => 
 
 test("consensus labels all required model combinations without unavailable agreement", () => {
   const tradex = createTradexForecast(snapshot);
+  const alignedOpenAI: Forecast = {
+    ...tradex,
+    provider: "openai",
+    model: "gpt-test",
+    score: undefined,
+  };
   assert.equal(compareForecasts([tradex]).label, "Tradex only");
   assert.equal(
     compareForecasts([
       tradex,
-      normalized("openai", "bullish"),
-      normalized("anthropic", "bullish"),
+      alignedOpenAI,
+      { ...alignedOpenAI, provider: "anthropic", model: "claude-test" },
     ]).label,
-    "3 OF 3 BULLISH",
+    "STRONG AGREEMENT",
   );
   assert.equal(
     compareForecasts([
       tradex,
-      normalized("openai", "bullish"),
-      normalized("anthropic", "neutral"),
+      alignedOpenAI,
+      { ...alignedOpenAI, provider: "anthropic", direction: "neutral" },
     ]).label,
-    "2 OF 3 BULLISH",
+    "MIXED OUTLOOK",
   );
   assert.equal(
     compareForecasts([
@@ -217,23 +232,39 @@ test("consensus labels all required model combinations without unavailable agree
       normalized("openai", "neutral"),
       normalized("anthropic", "bearish"),
     ]).label,
-    "MIXED OUTLOOK",
+    "DIVERGENT OUTLOOK",
   );
   assert.equal(
     compareForecasts([
       { ...tradex, direction: "bearish" },
-      normalized("openai", "bearish"),
-      normalized("anthropic", "bearish"),
+      { ...alignedOpenAI, direction: "bearish" },
+      {
+        ...alignedOpenAI,
+        provider: "anthropic",
+        model: "claude-test",
+        direction: "bearish",
+      },
     ]).label,
-    "3 OF 3 BEARISH",
+    "STRONG AGREEMENT",
   );
   assert.equal(
-    compareForecasts([tradex, normalized("openai", "bullish")]).label,
-    "2 OF 2 BULLISH",
-  );
-  assert.equal(
-    compareForecasts([tradex, normalized("anthropic", "bullish")]).label,
-    "2 OF 2 BULLISH",
+    compareForecasts([
+      tradex,
+      {
+        ...alignedOpenAI,
+        sevenDay: {
+          low: tradex.sevenDay.low * 1.3,
+          target: tradex.sevenDay.target * 1.3,
+          high: tradex.sevenDay.high * 1.3,
+        },
+        thirtyDay: {
+          low: tradex.thirtyDay.low * 1.3,
+          target: tradex.thirtyDay.target * 1.3,
+          high: tradex.thirtyDay.high * 1.3,
+        },
+      },
+    ]).label,
+    "MIXED OUTLOOK",
   );
   assert.match(
     createTradexTakeaway([tradex], snapshot).summary,
@@ -241,19 +272,61 @@ test("consensus labels all required model combinations without unavailable agree
   );
 });
 
-test("OpenAI and Anthropic mocks normalize valid structured responses and sources", async () => {
+test("OpenAI prompt contains only the supplied market snapshot and no model conclusion", () => {
+  const input = buildOpenAIForecastInput(snapshot);
+  assert.match(input, /Market snapshot/);
+  assert.match(input, /"symbol":"AAPL"/);
+  assert.doesNotMatch(input, /Tradex (direction|confidence|target)/i);
+});
+
+test("OpenAI and Anthropic mocks normalize valid structured responses without fabricated sources", async () => {
   const payload = externalPayload();
+  const openAIPayload = {
+    direction: payload.direction,
+    confidence: payload.confidence,
+    sevenDay: payload.sevenDay,
+    thirtyDay: payload.thirtyDay,
+    summary: payload.summary,
+    bullFactors: payload.bullFactors,
+    bearFactors: payload.bearFactors,
+    risks: payload.risks,
+  };
   const openAI = createOpenAIForecastProvider({
     apiKey: "test-key",
     model: "gpt-test",
     now: () => new Date("2026-09-16T20:01:00.000Z"),
     fetchImpl: (async (_url, init) => {
       const request = JSON.parse(String(init?.body));
-      assert.equal(request.tools[0].type, "web_search");
-      assert.match(request.input, /Technical snapshot/);
+      assert.equal(request.model, "gpt-test");
+      assert.equal(request.store, false);
+      assert.equal(request.tools, undefined);
+      assert.match(request.input, /Market snapshot/);
+      assert.equal(request.text.format.type, "json_schema");
+      assert.equal(request.text.format.strict, true);
       return jsonResponse({
+        id: "resp_test",
+        object: "response",
+        created_at: 1,
+        status: "completed",
         model: "gpt-test",
-        output_text: JSON.stringify(payload),
+        output: [
+          {
+            id: "msg_test",
+            type: "message",
+            status: "completed",
+            role: "assistant",
+            content: [
+              {
+                type: "output_text",
+                text: JSON.stringify(openAIPayload),
+                annotations: [],
+                logprobs: [],
+              },
+            ],
+          },
+        ],
+        error: null,
+        incomplete_details: null,
       });
     }) as typeof fetch,
   });
@@ -280,7 +353,8 @@ test("OpenAI and Anthropic mocks normalize valid structured responses and source
   assert.equal(anthropicResult.status, "available");
   if (openAIResult.status === "available") {
     assert.equal(openAIResult.forecast.provider, "openai");
-    assert.equal(openAIResult.forecast.sources.length, 1);
+    assert.equal(openAIResult.forecast.sources.length, 0);
+    assert.equal(openAIResult.forecast.researchPerformed, false);
   }
   if (anthropicResult.status === "available") {
     assert.equal(anthropicResult.forecast.provider, "anthropic");
@@ -295,9 +369,48 @@ test("keyless, invalid, rate-limited, unavailable and timeout provider states ar
   });
   assert.equal((await keyless.forecast(snapshot)).status, "not_connected");
   const cases: Array<[Response | Error, string]> = [
-    [jsonResponse({}, 429), "rate_limited"],
-    [jsonResponse({}, 503), "unavailable"],
-    [jsonResponse({ output_text: "not-json" }), "invalid_response"],
+    [
+      jsonResponse(
+        { error: { message: "rate limited", type: "rate_limit_error" } },
+        429,
+      ),
+      "rate_limited",
+    ],
+    [
+      jsonResponse(
+        { error: { message: "unavailable", type: "server_error" } },
+        503,
+      ),
+      "unavailable",
+    ],
+    [
+      jsonResponse({
+        id: "resp_test",
+        object: "response",
+        created_at: 1,
+        status: "completed",
+        model: "gpt-test",
+        output: [
+          {
+            id: "msg_test",
+            type: "message",
+            status: "completed",
+            role: "assistant",
+            content: [
+              {
+                type: "output_text",
+                text: "not-json",
+                annotations: [],
+                logprobs: [],
+              },
+            ],
+          },
+        ],
+        error: null,
+        incomplete_details: null,
+      }),
+      "invalid_response",
+    ],
     [new DOMException("Aborted", "AbortError"), "unavailable"],
   ];
   for (const [result, status] of cases) {
@@ -313,12 +426,13 @@ test("keyless, invalid, rate-limited, unavailable and timeout provider states ar
   }
 });
 
-test("structured-output validation rejects missing fields, confidence, ranges and absent sources", () => {
+test("structured-output validation rejects missing fields, confidence, ranges and invalid evidence", () => {
   for (const payload of [
     { direction: "bullish" },
     externalPayload({ confidence: 101 }),
     externalPayload({ sevenDay: { target: 160, low: 170, high: 180 } }),
-    externalPayload({ sources: [] }),
+    externalPayload({ bullFactors: [] }),
+    externalPayload({ sources: [], researchPerformed: true }),
   ])
     assert.throws(() =>
       normalizeExternalForecast(payload, {

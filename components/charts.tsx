@@ -2,60 +2,123 @@
 import { useId, useState } from "react";
 import { marketMoney } from "@/lib/format";
 import {
+  historyWithAverage,
+  type ClosingObservation,
+} from "@/lib/chart-history";
+import {
   ResponsiveContainer,
-  AreaChart,
+  ComposedChart,
   Area,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
+  Brush,
 } from "recharts";
-import type { MarketCandle } from "@/lib/market-data/types";
+
 export function PriceChart({
   bars,
   symbol,
   currency,
+  simulated = false,
 }: {
-  bars: MarketCandle[];
+  bars: ClosingObservation[];
   symbol: string;
   currency: string;
+  simulated?: boolean;
 }) {
   const [period, setPeriod] = useState(60),
-    id = useId().replaceAll(":", "");
-  const points = bars.slice(-period),
-    money = (v: number) =>
-      marketMoney(v, currency, symbol.includes("/") ? 5 : undefined);
+    [overlay, setOverlay] = useState(false);
+  const [observation, setObservation] = useState<number | null>(null);
+  const [range, setRange] = useState<{
+    startIndex: number;
+    endIndex: number;
+  } | null>(null);
+  const id = useId().replaceAll(":", "");
+  const window = simulated ? 3 : 20;
+  const points = historyWithAverage(bars, window).slice(-period);
+  const money = (v: number) =>
+    marketMoney(v, currency, symbol.includes("/") ? 5 : undefined);
+  if (!points.length)
+    return (
+      <p role="status">
+        No price history available. No sample prices are substituted.
+      </p>
+    );
+  const start = Math.min(range?.startIndex ?? 0, points.length - 1);
+  const end = Math.max(
+    start,
+    Math.min(range?.endIndex ?? points.length - 1, points.length - 1),
+  );
+  const selectedIndex = Math.max(start, Math.min(observation ?? end, end));
+  const selected = points[selectedIndex];
+  function choose(n: number) {
+    setPeriod(n);
+    setRange(null);
+    setObservation(null);
+  }
+  const periods: [number, string][] = simulated
+    ? [
+        [3, "3 samples"],
+        [bars.length, "All samples"],
+      ]
+    : [
+        [20, "1M"],
+        [60, "3M"],
+        [120, "6M"],
+        [260, "1Y"],
+        [bars.length, "All"],
+      ];
   return (
     <div className="price-chart">
       <div className="chart-toolbar">
         <span className="chart-legend">
-          Daily closing price{currency ? " · " + currency : ""}
+          {simulated ? "SIMULATED sample prices" : "Daily closing price"} ·{" "}
+          {currency}
         </span>
         <div className="segmented" aria-label="Chart timeframe">
-          {[
-            [20, "1M"],
-            [60, "3M"],
-            [120, "6M"],
-            [260, "1Y"],
-          ]
-            .filter(([n]) => bars.length >= Math.min(Number(n), 200))
+          {periods
+            .filter(
+              ([n, label]) =>
+                label.startsWith("All") ||
+                simulated ||
+                bars.length >= Math.min(n, 200),
+            )
             .map(([n, label]) => (
               <button
                 type="button"
-                key={n}
-                aria-pressed={period === n}
-                className={period === n ? "selected" : ""}
-                onClick={() => setPeriod(Number(n))}
+                key={label}
+                aria-pressed={Math.min(period, bars.length) === n}
+                className={
+                  Math.min(period, bars.length) === n ? "selected" : ""
+                }
+                onClick={() => choose(n)}
               >
                 {label}
               </button>
             ))}
         </div>
       </div>
+      <label className="chart-overlay">
+        <input
+          type="checkbox"
+          checked={overlay}
+          disabled={bars.length < window}
+          onChange={(e) => setOverlay(e.target.checked)}
+        />{" "}
+        {window}-observation simple moving average
+        {bars.length < window && " · insufficient history"}
+      </label>
       <div
         className="chart-canvas"
         role="img"
-        aria-label={`${symbol}: ${points.length} daily observations, ${money(points[0].close)} to ${money(points.at(-1)!.close)}`}
+        aria-label={
+          symbol +
+          ": " +
+          points.length +
+          (simulated ? " simulated observations" : " daily observations")
+        }
       >
         <ResponsiveContainer
           width="100%"
@@ -63,7 +126,7 @@ export function PriceChart({
           minWidth={0}
           initialDimension={{ width: 650, height: 320 }}
         >
-          <AreaChart
+          <ComposedChart
             data={points}
             margin={{ top: 20, right: 4, left: 0, bottom: 0 }}
           >
@@ -84,7 +147,9 @@ export function PriceChart({
             />
             <XAxis
               dataKey="date"
-              tickFormatter={(v) => String(v).slice(5, 10)}
+              tickFormatter={(v) =>
+                simulated ? String(v) : String(v).slice(5, 10)
+              }
               minTickGap={40}
               axisLine={false}
               tickLine={false}
@@ -104,7 +169,14 @@ export function PriceChart({
               tick={{ fill: "var(--text-muted)", fontSize: 11 }}
             />
             <Tooltip
-              formatter={(v) => [money(Number(v)), "Close"]}
+              formatter={(v, name) => [
+                money(Number(v)),
+                name === "sma"
+                  ? window + "-observation SMA"
+                  : simulated
+                    ? "Sample price"
+                    : "Close",
+              ]}
               contentStyle={{
                 background: "var(--surface-elevated)",
                 border: "1px solid var(--border)",
@@ -117,18 +189,71 @@ export function PriceChart({
               dataKey="close"
               stroke="var(--accent)"
               strokeWidth={2}
-              fill={`url(#${id})`}
+              fill={"url(#" + id + ")"}
               isAnimationActive={false}
             />
-          </AreaChart>
+            {overlay && (
+              <Line
+                dataKey="sma"
+                type="linear"
+                stroke="var(--warning)"
+                strokeWidth={2}
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
+              />
+            )}
+            {points.length > 3 && (
+              <Brush
+                key={period}
+                ariaLabel="Price history range"
+                dataKey="date"
+                height={24}
+                stroke="var(--accent)"
+                fill="var(--surface-elevated)"
+                startIndex={start}
+                endIndex={end}
+                travellerWidth={10}
+                tickFormatter={(v) => String(v)}
+                onChange={(r) => {
+                  if (r.startIndex !== undefined && r.endIndex !== undefined)
+                    setRange({
+                      startIndex: r.startIndex,
+                      endIndex: r.endIndex,
+                    });
+                }}
+              />
+            )}
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
       <div className="chart-footnote">
         <span>
-          {points[0].date} — {points.at(-1)!.date}
+          {points[start].date} — {points[end].date}
         </span>
-        <span>{points.length} observations</span>
+        <span>{end - start + 1} observations</span>
       </div>
+      <label className="chart-explorer">
+        Explore an observation
+        <input
+          aria-label="Price history observation"
+          type="range"
+          min={start}
+          max={end}
+          value={selectedIndex}
+          onChange={(e) => setObservation(Number(e.target.value))}
+        />
+      </label>
+      <p className="chart-observation">
+        <strong>{selected.date}</strong> ·{" "}
+        {simulated ? "Sample price" : "Close"} {money(selected.close)}
+        {overlay && selected.sma !== null && " · SMA " + money(selected.sma)}
+      </p>
+      <small>
+        {simulated
+          ? "Existing simulated mover fixtures only. Not historical live prices."
+          : "Timeframes, exploration and SMA use the supplied provider history; no additional API request."}
+      </small>
     </div>
   );
 }

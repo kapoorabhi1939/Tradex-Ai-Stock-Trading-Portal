@@ -13,6 +13,7 @@ export type AssetClass =
   | "future";
 
 export interface Membership {
+  billingPlan?: PlanKey;
   plan: PlanKey;
   status: "active" | "past_due" | "canceled";
   startedAt: string;

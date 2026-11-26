@@ -1,3 +1,4 @@
+import { effectivePlan } from "./effective-plan";
 import "server-only";
 import { cache } from "react";
 import { requireUser } from "@/lib/auth";
@@ -33,7 +34,12 @@ export const getUserPlan = cache(async (): Promise<Membership> => {
 
   const row = result.data;
   return {
-    plan: normalizePlan(row?.plan),
+    billingPlan: normalizePlan(row?.plan),
+    plan: effectivePlan({
+      plan: normalizePlan(row?.plan),
+      status: row?.status ?? "active",
+      currentPeriodEnd: row?.current_period_end ?? null,
+    }),
     status:
       row?.status === "past_due" || row?.status === "canceled"
         ? row.status

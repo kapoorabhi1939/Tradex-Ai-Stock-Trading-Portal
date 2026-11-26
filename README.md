@@ -4,20 +4,39 @@ Tradex is a dark-first market research and portfolio workspace built with Next.j
 
 ## Local development
 
-Use Node.js 22+ and npm from the repository root.
+Run the maintained application from this repository root with Node.js22+ and npm. Do not start the reference frontend/backend on the same port. The new Python Strategy Lab is a fixed subprocess, not the historical Python API server.
 
-1. Run npm ci.
-2. Create .env.local privately from the blank .env.example without overwriting an existing file.
-3. Configure NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and **TWELVE_DATA_API_KEY**. Set **TRADEX_ADMIN_EMAILS** for admin work. **OPENAI_API_KEY** and **ANTHROPIC_API_KEY** are optional; V2 runs without them.
-4. Obtain the market key from your [Twelve Data dashboard](https://twelvedata.com/account/api-keys). Never use a NEXT_PUBLIC prefix for it.
-5. Apply `supabase/migrations/202609100001_tradex_mvp.sql`, then `supabase/migrations/202609160001_tradex_v2.sql`. Privately seed the configured admin email in `tradex_admins` as described in `docs/TRADEX_V2_ARCHITECTURE.md`.
-6. Run npm run dev and open http://127.0.0.1:3000.
+1. Install root dependencies with npm ci when setup is needed. Preserve any existing private configuration and uncommitted work.
+2. Create .env.local privately from blank .env.example only if it does not already exist. Never print or commit credentials.
+3. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for the explicitly approved development project. TWELVE_DATA_API_KEY enables real market data. OPENAI_API_KEY / OPENAI_MODEL and ANTHROPIC_API_KEY / ANTHROPIC_FORECAST_MODEL are optional and server-only. Secured external stock forecasts additionally require the privately configured SUPABASE_SERVICE_ROLE_KEY and hardening RPCs; without them generation fails closed and Tradex's own forecast remains independent.
+4. The current database contract has six additive migration sources listed below. Check actual approved Dev history before any setup. The existing Dev reports record them already applied; do not replay them or run an untargeted migration push. Any new remote migration, test-account creation or role assignment needs separate explicit approval.
+5. Administrative authorization is UUID-based user_roles through tradex_is_admin(), checked server-side and again by database policies/RPCs. Do not seed an obsolete email allowlist or expect TRADEX_ADMIN_EMAILS to authorize the current app.
+6. Run `npm run dev:local -- --verify` for the guarded review server at http://127.0.0.1:3000. It uses real TradeX Dev authentication, blocks external provider traffic, keeps the isolated demo off, and disables outbound notifications/payments/trading in the child process. It does not change .env.local. For deliberately authorized provider use, `npm run dev:local` retains configured adapters and budgets. Stop the existing server before starting another; the launcher never kills an unknown port owner.
 
-Public signup uses Supabase email/password authentication and every new account receives a Free membership. Paid checkout is not implemented and no login bypass is supplied.
+The approved development target is xukxyovhsfwpqpzlhsml. Production database access, migrations, commits, deployments, live notifications, payments and trading are not part of local consolidation. See docs/TRADEX_COMPLETE_FEATURE_AUDIT.md and docs/TRADEX_ROUTE_AND_NAVIGATION_MAP.md for the complete current application; older phase reports are historical.
+
+The migration sources, in dependency order, are:
+
+- 202609100001_tradex_mvp.sql
+- 202609160001_tradex_v2.sql
+- 202610070001_admin_roles_daily_calls.sql
+- 202610200001_login_notification_outbox.sql
+- 202610270001_editorial_support.sql
+- 202610280001_ai_security_hardening.sql
+
+Read-only Dev tooling is target-pinned in scripts/dev-db.mjs. Schema/security acceptance is separate from authenticated runtime acceptance. The PGlite/mock Auth service, when explicitly used for isolated QA, does not establish a genuine Supabase sign-in.
+
+Public signup uses real Supabase email/password authentication and every new account receives a Free membership. Email delivery/redirect/recovery acceptance is separately reported; paid checkout is not implemented and no login bypass is supplied.
+
+For Python computation, use the existing repository virtual environment when present. Initial setup is python -m venv .venv, then .venv\Scripts\python.exe -m pip install -r python/requirements.txt. Verify with .venv\Scripts\python.exe -m pytest python/tests -q. TRADEX_PYTHON_EXECUTABLE optionally selects a trusted interpreter. No separate Python HTTP server is required. See python/README.md for fixed strategies, bounds and future Linux packaging.
+
+Use explicitly labeled saved/fixture research modes for no-cost local demonstrations. Merely possessing an API key does not authorize a new paid run. Keep Research Lab external authorization switches off until separately approved. A configured core stock forecast can request a paid model result on cache miss, so no-paid QA must use the parent's guarded test process/configuration. No API key values belong in startup commands or reports.
 
 ## Commands
 
-- npm run dev — local server
+- npm run dev:local -- --verify — full real-auth Dev app with provider requests blocked
+- npm run dev:local — full local app retaining privately configured providers; deliberate operations may use credits
+- npm run dev — direct Next.js server without the additional local target/transport guards
 - npm run lint — application ESLint
 - npm run typecheck — TypeScript
 - npm test — original engine/database tests plus mocked provider/cache/live-analytics tests; no live provider calls
@@ -94,20 +113,24 @@ Manual alerts use fresh cached quotes and real-price technical signals. Stale/un
 
 The existing migration, numeric checks, ownership policies, composite foreign keys and server action authentication remain intact. Phase 1 intentionally preserves the database's 12-symbol persistence constraint for watchlists, USD holdings and alerts: AAPL, NVDA, MSFT, AMZN, TSLA, META, GOOGL, JPM, JNJ, XOM, PG and CAT. Research/search is independent and not restricted to these symbols. Other instruments are research-only; foreign listings cannot be saved as their USD counterparts. Generalizing saved instruments requires a reviewed instrument-identity/currency migration in a later phase.
 
-All mutations verify the current Supabase user and restrict ownership. No service-role key is required. Market keys use a server-side Authorization header, never browser query strings, localStorage or public environment variables. Provider failures return sanitized product messages; missing market configuration names TWELVE_DATA_API_KEY only in server development diagnostics.
-Admin access uses a server-only allowlist from TRADEX_ADMIN_EMAILS. The admin layout authenticates the Supabase session and checks the normalized email on every admin request. Normal users are redirected to their workspace, anonymous users are redirected to sign in, and the client receives only the resulting admin visibility boolean. A second database allowlist gates SECURITY DEFINER admin RPCs. The admin browser never queries `auth.users` directly; live counts and minimum account fields come from narrow server calls. No invented metrics or transactions are shown.
+All ordinary member mutations verify the current Supabase user and restrict ownership through RLS. Trusted external AI quota/provenance RPCs require server-only SUPABASE_SERVICE_ROLE_KEY; no key or user-controlled identity is exposed to the browser. Missing trusted configuration fails closed. Market keys use a server-side Authorization header, never browser query strings, localStorage or public environment variables. Provider failures return sanitized product messages; missing market configuration names TWELVE_DATA_API_KEY only in server development diagnostics.
+Admin access uses the current UUID-based user_roles model through tradex_is_admin(). The server layout and narrow administrative RPCs require that role; client navigation receives only an admin visibility boolean. There is no email or user_metadata authorization fallback. Ordinary members cannot elevate their own role/plan, and the admin browser never queries auth.users directly. Live counts and minimum account fields come through guarded RPCs; no invented users or transactions are shown.
 
 Private environment files, browser profiles/storage state, screenshots, logs and build output are ignored. Never include them in a commit.
 
-## Checkpoints and limits
+## Unified release handover
+
+The GitHub-only unified release is prepared on `codex/unified-release-20261126`. See [the release and Docker handover](docs/TRADEX_GITHUB_RELEASE_HANDOVER.md) for packaging, safety boundaries and verification. Manoj and Manish handle hosting; this release does not deploy the application.
+
+## Historical checkpoints and current verification
 
 Verified baseline: e004336c84a223f9eb6670182f5a36cb3f97eb70, pushed before Phase 1.
 Phase 1 local checkpoint: bd98627 on feat/premium-live-market-data.
-Phase 1.5 working branch: feat/product-shell. Do not push or merge without explicit review approval.
+Phase1.5 historical branch: feat/product-shell. Current consolidation branch: feat/ai-comparison-live-admin; newer local work is uncommitted. Do not commit, push or deploy without explicit approval.
 
-The original 27 tests and deterministic fixture modules remain as baseline regression coverage. Active application components do not import the fictional market data. New provider tests use mock responses, never a real key or live API calls. See docs/PHASE1_REPORT.md for actual live/browser results; the earlier IMPLEMENTATION_STATUS.md records the baseline only.
+The original27 tests and deterministic fixture modules remain as historical baseline coverage. Core provider-backed pages never silently substitute fictional market data. Explicitly labeled fixture research/simulation modes are separate from live market information. Provider unit tests use mock responses, not real credentials or paid API requests. See docs/PHASE1_REPORT.md for actual live/browser results; the earlier IMPLEMENTATION_STATUS.md records the baseline only.
 
-A second real account with existing remote rows, session-expiry/revocation, commercial licensing, multi-instance quota coordination, public signup/recovery, billing, admin, notifications, continuous workers and live news remain outside this phase. Do not infer live two-account acceptance from the local SQL isolation suite.
+Those early phase reports are historical snapshots, not the current feature inventory. Real role-based admin/editorial/support source and later research/algo/Python modules now exist. Current test counts, live-versus-mocked Auth, configuration availability and remaining limitations are recorded in docs/TRADEX_LOCAL_VERIFICATION.md and docs/TRADEX_REMAINING_FEATURE_GAPS.md. Do not infer present two-account/provider acceptance from a local SQL fixture suite.
 
 ## Provider references
 

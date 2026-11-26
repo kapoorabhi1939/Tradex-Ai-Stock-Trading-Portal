@@ -9,11 +9,7 @@ import { Panel } from "@/components/ui";
 import { buildTechnicalSnapshot } from "@/lib/technical-analysis";
 import { getUserForecastExperience } from "@/lib/forecasts/user-experience";
 import { getUserPlan } from "@/lib/membership/server";
-import {
-  assetClassForInstrumentType,
-  canAccessAssetClass,
-  minimumPlanForAssetClass,
-} from "@/lib/membership/entitlements";
+import { loadAccessibleAsset } from "@/lib/asset-access";
 
 export const metadata = { title: "Research" };
 export default async function Research({
@@ -28,15 +24,15 @@ export default async function Research({
   } catch {
     notFound();
   }
-  const [watchlist, membership, instrument] = await Promise.all([
+  const [watchlist, membership] = await Promise.all([
     getWatchlist(),
     getUserPlan(),
-    getInstrument(symbol),
   ]);
-  const assetClass = instrument
-    ? assetClassForInstrumentType(instrument.type)
-    : null;
-  if (!instrument || !assetClass) {
+  const access = await loadAccessibleAsset(symbol, membership.plan, {
+    instrument: getInstrument,
+    asset: getAsset,
+  });
+  if (access.status === "unavailable") {
     return (
       <Panel className="forecast-empty">
         <h2>Research access unavailable</h2>
@@ -47,19 +43,17 @@ export default async function Research({
       </Panel>
     );
   }
-  if (!canAccessAssetClass(membership.plan, assetClass)) {
-    const requiredPlan = minimumPlanForAssetClass(assetClass);
-    if (requiredPlan === "Free") notFound();
+  if (access.status === "restricted") {
     return (
       <LockedFeature
-        title={`${instrument.name || symbol} research`}
-        plan={requiredPlan}
+        title={`${access.instrument.name || symbol} research`}
+        plan={access.requiredPlan}
       >
-        This market category is available on the {requiredPlan} plan.
+        This market category is available on the {access.requiredPlan} plan.
       </LockedFeature>
     );
   }
-  const asset = await getAsset(symbol);
+  const asset = access.asset;
   const snapshot =
     asset.quote.data && asset.history.data?.length
       ? buildTechnicalSnapshot(asset.quote.data, asset.history.data)

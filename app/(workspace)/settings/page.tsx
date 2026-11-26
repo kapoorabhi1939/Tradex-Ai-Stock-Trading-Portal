@@ -81,6 +81,7 @@ export default async function Settings() {
             {currentPlan !== "Elite" && <UpgradePrompt compact />}
           </Panel>
           <Panel>
+            <span id="billing" />
             <SectionTitle
               title="Billing history"
               sub="Membership transactions"

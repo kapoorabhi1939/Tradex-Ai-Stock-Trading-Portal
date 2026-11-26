@@ -1,4 +1,5 @@
 import "server-only";
+import { internalUserAllowed } from "./internal-testing";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
@@ -16,6 +17,7 @@ export const requireUser = cache(async () => {
     typeof claims.email !== "string"
   )
     redirect("/login");
+  if (!internalUserAllowed(claims.sub)) redirect("/login?access=restricted");
   return {
     db,
     user: {

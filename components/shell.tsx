@@ -15,38 +15,59 @@ import {
   LogOut,
   ArrowUpRight,
   ShieldCheck,
+  ClipboardList,
+  TrendingUp,
+  LifeBuoy,
+  CreditCard,
 } from "lucide-react";
+import { MemberUpgrade } from "./member-upgrade";
 import { InstrumentSearch } from "./instrument-search";
 import { Brand, DemoBadge, Disclaimer } from "./ui";
 import { ActionForm } from "./action-form";
 import { signOut } from "@/app/actions/auth";
 import { PlanBadge } from "./product-surfaces";
-import { accountDestinations } from "@/lib/navigation";
+import {
+  accountDestinations,
+  workspaceSections,
+  activeWorkspaceRoute,
+} from "@/lib/navigation";
 import { maskedEmail } from "@/lib/format";
 import type { PlanName } from "@/lib/plans";
-const links = [
+const legacyIconLinks = [
   ["/dashboard", "Dashboard", LayoutDashboard],
+  ["/calls", "Daily Calls", ClipboardList],
   ["/markets", "Markets", PanelsTopLeft],
   ["/research", "Research", Search],
-  ["/insights", "Insights", BookOpen],
+  ["/strategies", "Python Strategy Lab", TrendingUp],
+  ["/insights", "Market Insights", BookOpen],
+  ["/recommendations", "Recommended Stocks", TrendingUp],
+  ["/movers", "Top Movers", TrendingUp],
+  ["/plans", "Plans & Membership", CreditCard],
+  ["/support", "Help & Support", LifeBuoy],
   ["/portfolio", "Portfolio", ChartPie],
   ["/alerts", "Alerts", Bell],
   ["/settings", "Settings", Settings],
 ] as const;
 export function Shell({
   email,
+  accountId,
   displayName,
   admin = false,
   plan = "Free",
   children,
 }: {
   email: string;
+  accountId: string;
   displayName?: string;
   admin?: boolean;
   plan?: PlanName;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const activeRoute = activeWorkspaceRoute(pathname);
+  const icons = new Map<string, typeof Search>(
+    legacyIconLinks.map(([href, , Icon]) => [href, Icon]),
+  );
   const accountEmail = maskedEmail(email);
   const [open, setOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -129,18 +150,26 @@ export function Shell({
         </div>
         <div className="workspace-label">YOUR WORKSPACE</div>
         <nav>
-          {links.map(([href, label, Icon]) => (
-            <Link
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-              className={`nav-item ${pathname.startsWith(href) ? "active" : ""}`}
-              aria-current={pathname.startsWith(href) ? "page" : undefined}
-            >
-              <Icon size={19} />
-              {label}
-              {pathname.startsWith(href) && <span className="nav-dot" />}
-            </Link>
+          {workspaceSections.map((section) => (
+            <div className="workspace-nav-group" key={section.label}>
+              <p>{section.label}</p>
+              {section.items.map(({ href, label }) => {
+                const Icon = icons.get(href) ?? Search;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className={`nav-item ${activeRoute === href ? "active" : ""}`}
+                    aria-current={activeRoute === href ? "page" : undefined}
+                  >
+                    <Icon size={19} />
+                    {label}
+                    {activeRoute === href && <span className="nav-dot" />}
+                  </Link>
+                );
+              })}
+            </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -238,6 +267,7 @@ export function Shell({
         </header>
         <main id="main-content" className="workspace-content">
           {children}
+          <MemberUpgrade plan={plan} accountId={accountId} />
           <Disclaimer />
         </main>
       </div>

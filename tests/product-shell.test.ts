@@ -213,14 +213,25 @@ test("account email presentation masks the local part", async () => {
   assert.equal(maskedEmail("invalid"), "Signed-in account");
 });
 
-test("admin routes keep both server and database authorization gates", () => {
+test("admin routes delegate to the central server/database role gate", () => {
   const layout = readFileSync(
     new URL("../app/admin/layout.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(layout, /isAdminEmail\(user\.email\)/);
+
   assert.match(layout, /requireLiveAdmin\(\)/);
-  assert.match(layout, /redirect\("\/dashboard\?notice=admin-required"\)/);
+  const gate = readFileSync(
+    new URL("../lib/admin-live.ts", import.meta.url),
+    "utf8",
+  );
+  const roles = readFileSync(
+    new URL("../lib/admin.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(gate, /hasAdminRole\(db\)/);
+  assert.match(gate, /redirect\("\/dashboard\?notice=admin-required"\)/);
+  assert.match(roles, /rpc\("tradex_is_admin"\)/);
+  assert.doesNotMatch(roles, /process\.env|\.user_metadata/);
 });
 test("admin plan selector remounts from refreshed membership state", () => {
   const source = readFileSync(
