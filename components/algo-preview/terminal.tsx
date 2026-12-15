@@ -33,6 +33,7 @@ import {
 } from "@/lib/algo-preview/types";
 import { CandleChart, EquityChart } from "./charts";
 import s from "./terminal.module.css";
+import ExecutionHistory from "../research-tools/execution-history";
 const money = (v: number) =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -53,7 +54,9 @@ type Comparison = {
   drawdown: number;
   trades: number;
 };
-export default function AlgoTerminal({ embedded = false }: { embedded?: boolean } = {}) {
+export default function AlgoTerminal({ embedded = false, savedHistory = false }: { embedded?: boolean; savedHistory?: boolean } = {}) {
+  const [saved, setSaved] = useState("");
+  const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Config>({ ...DEFAULT_CONFIG }),
     [run, setRun] = useState<Run>(() =>
       createRun(DEFAULT_CONFIG, syntheticCandles("AAPL")),
@@ -699,6 +702,20 @@ export default function AlgoTerminal({ embedded = false }: { embedded?: boolean 
           · © 2025 TradingView, Inc. · Apache 2.0
         </span>
       </footer>
+      {savedHistory && <section className={s.panel}>
+        <h2>Save completed simulation</h2>
+        <p>This saves a server-recalculated full synthetic backtest for the selected settings. It never places broker orders.</p>
+        <button type="button" disabled={saving || busy || validation.length > 0} onClick={async () => {
+          setSaving(true);
+          try {
+            const response = await fetch("/api/research/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "terminal", config: draft }) });
+            const data = await response.json();
+            setSaved(response.ok ? "Saved simulation " + data.id : data.message ?? "Simulation could not be saved.");
+          } catch { setSaved("Simulation could not be saved."); } finally { setSaving(false); }
+        }}>Save simulation</button>
+        <p role="status">{saved}</p>
+        <ExecutionHistory tools={["terminal"]} refreshKey={saved} />
+      </section>}
     </Container>
   );
 }

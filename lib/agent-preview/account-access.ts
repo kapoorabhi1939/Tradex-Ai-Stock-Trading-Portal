@@ -7,6 +7,7 @@ import { hasAdminRole } from "../admin";
 import { createClient } from "../supabase/server";
 import { accountResearchScope } from "./account-scope";
 import { liveStatus } from "./live-policy";
+import { hostedResearchConfigured, hostedResearchRequestAllowed, hostedResearchUserAllowed, hostedResearchLiveConfigured } from "../hosted-research-policy";
 export { privateHeaders };
 
 export async function accountResearchAccess(request: Request) {
@@ -25,8 +26,16 @@ export async function accountResearchAccess(request: Request) {
         { status: 401, headers: privateHeaders },
       ),
     } as const;
+  if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") {
+    try {
+      if (!hostedResearchRequestAllowed(request) || !hostedResearchUserAllowed(user.id, await hasAdminRole(await createClient())))
+        return { error: Response.json({ message: "Research tools are restricted to authorized internal testers." }, { status: 403, headers: privateHeaders }) } as const;
+    } catch {
+      return { error: Response.json({ message: "Research authorization could not be verified." }, { status: 503, headers: privateHeaders }) } as const;
+    }
+  }
   if (
-    !validInternalPreview() &&
+    !hostedResearchConfigured() && !validInternalPreview() &&
     (!algoPreviewAllowed(process.env, request.headers.get("host")) ||
       (request.headers.get("x-forwarded-host") &&
         !algoPreviewAllowed(
@@ -50,6 +59,14 @@ export async function accountResearchAccess(request: Request) {
   return { user, scope } as const;
 }
 export async function accountLiveAllowed() {
+  if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") {
+    try {
+      const user = await researchUser();
+      return !!user && hostedResearchLiveConfigured() &&
+        hostedResearchUserAllowed(user.id, await hasAdminRole(await createClient())) &&
+        process.env.TRADEX_ACCOUNT_AGENT_LIVE_ENABLED === "true" && liveStatus(process.env).enabled;
+    } catch { return false; }
+  }
   return (
     process.env.TRADEX_ACCOUNT_AGENT_LIVE_ENABLED === "true" &&
     liveStatus(process.env).enabled &&
@@ -57,6 +74,12 @@ export async function accountLiveAllowed() {
   );
 }
 export async function accountResearchLocal() {
+  if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") {
+    const user = await researchUser();
+    if (!user || !hostedResearchConfigured()) return false;
+    try { return hostedResearchUserAllowed(user.id, await hasAdminRole(await createClient())); }
+    catch { return false; }
+  }
   if (validInternalPreview()) return true;
   const incoming = await headers();
   return (

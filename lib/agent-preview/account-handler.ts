@@ -12,6 +12,7 @@ import { researchDirectory } from "./local-research-server";
 import { readLocalJson } from "./local-checkpoint";
 import { discoveryHandler, studyHandler } from "./live-handlers";
 import type { DiscoveryResult } from "./discovery-contracts";
+import { hostedResearchConfigured } from "../hosted-research-policy";
 
 export async function accountLiveHandler(
   request: Request,
@@ -52,7 +53,14 @@ export async function accountLiveHandler(
       { ready: true, liveAllowed: await accountLiveAllowed() },
       { headers: privateHeaders },
     );
+  if (hostedResearchConfigured() && process.env.TRADEX_MARKET_DISPLAY_APPROVED !== "true" &&
+      ["status", "latest"].includes(String(body.action))) {
+    if (body.action === "status")
+      return Response.json({ job: null }, { headers: privateHeaders });
+    return labError("Saved provider observations require market-data display approval.", 403);
+  }
   if (body.action === "sample") {
+    if (hostedResearchConfigured()) return labError("Shared local historical samples are not exposed on this server. Open your own saved research.", 403);
     if (lane !== "discovery")
       return labError("The shared archive contains multi-stock research.", 404);
     try {
@@ -74,7 +82,7 @@ export async function accountLiveHandler(
     !(await accountLiveAllowed())
   )
     return labError(
-      "Live agent execution needs separate local approval and an authorized administrator. Saved research and fixture simulation remain available.",
+      "Provider research requires execution approval, market-data approval, secure quota setup and an authorized account. Saved research and fixture simulation remain available.",
       403,
     );
   const handler = lane === "discovery" ? discoveryHandler : studyHandler;
@@ -83,5 +91,6 @@ export async function accountLiveHandler(
     body,
     process.env.TRADEX_AGENT_ACCESS_TOKEN ?? "",
     access.scope,
+    access.user.id,
   );
 }

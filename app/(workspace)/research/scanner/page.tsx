@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { accountResearchLocal } from "@/lib/agent-preview/account-access";
 import { accountSavedFixture } from "@/lib/agent-preview/account-results";
 import AgentWorkspace from "@/components/agent-preview/workspace";
+import { hostedResearchConfigured } from "@/lib/hosted-research-policy";
 export const metadata = { title: "Market Scanner" };
 export default async function Scanner() {
   const { user } = await requireUser();
@@ -11,6 +12,7 @@ export default async function Scanner() {
     <AgentWorkspace
       scanner
       hosted={validInternalPreview()}
+      sharedSamples={!hostedResearchConfigured()}
       local={local}
       initialResult={accountSavedFixture(user.id, local)}
     />

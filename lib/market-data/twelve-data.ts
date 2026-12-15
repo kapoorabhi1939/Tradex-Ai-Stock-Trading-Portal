@@ -14,6 +14,7 @@ import {
   symbolKey,
 } from "./normalizers";
 import type { MarketProvider, MarketQuote, MarketResult } from "./types";
+import { reserveResearchMarketCredit } from "../research-market-budget";
 const globals = globalThis as typeof globalThis & {
   tradexMarket?: {
     cache: MarketCache;
@@ -215,7 +216,7 @@ export function cachedDailyRange<T>(
         1,
         minuteLimit,
         dayLimit,
-        beforeCredit,
+        () => { beforeCredit?.(); if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") reserveResearchMarketCredit(); },
       ),
     ),
   );
@@ -246,6 +247,7 @@ export function cachedResearchSeries(
         1,
         Number(process.env.TRADEX_AGENT_MARKET_CREDITS_PER_MINUTE || 1),
         Number(process.env.TRADEX_AGENT_MARKET_CREDITS_PER_DAY || 15),
+        () => { if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") reserveResearchMarketCredit(); },
       ),
   );
 }

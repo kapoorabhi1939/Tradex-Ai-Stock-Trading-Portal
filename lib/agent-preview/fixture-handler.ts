@@ -10,6 +10,8 @@ import { writeLocalJson } from "./local-checkpoint";
 import { scopedResearchDirectory } from "./account-scope";
 import { researchDirectory } from "./local-research-server";
 import path from "node:path";
+import { saveResearchHistory } from "../research-storage";
+import { acquireResearchCompute } from "../research-compute";
 
 const state = globalThis as typeof globalThis & {
   tradexAccountFixtureAdmission?: ReturnType<typeof singleRun>;
@@ -36,6 +38,14 @@ export async function accountFixtureRun(request: Request, scope: string) {
   const release = admission.acquire();
   if (!release)
     return labError("Another analysis is active. Retry when it finishes.", 429);
+  let compute;
+  try {
+    compute = acquireResearchCompute();
+  } catch {
+    release();
+    return labError("Research storage is unavailable. Contact the server administrator.", 503);
+  }
+  if (!compute) { release(); return labError("Another research or Python calculation is active.", 429); }
   const controller = new AbortController();
   const signal = AbortSignal.any([
     request.signal,
@@ -59,6 +69,7 @@ export async function accountFixtureRun(request: Request, scope: string) {
         });
         signal.throwIfAborted();
         if (!validInternalPreview())
+        {
           writeLocalJson(
             path.join(
               scopedResearchDirectory(researchDirectory, scope),
@@ -66,9 +77,11 @@ export async function accountFixtureRun(request: Request, scope: string) {
             ),
             result,
           );
+          saveResearchHistory(scope, "fixture", scanOnly ? "Simulated market scan" : "Simulated five-agent research", true, result);
+        }
         return result;
       } finally {
-        release();
+        try { compute(); } finally { release(); }
       }
     },
     (result) => ({ type: "result", result }),

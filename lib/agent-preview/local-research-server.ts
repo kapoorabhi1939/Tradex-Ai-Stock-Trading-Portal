@@ -18,8 +18,12 @@ import {
 import { labError, labHeaders } from "./http";
 import { researchStream } from "./research-stream";
 import { scopedResearchDirectory } from "./account-scope";
+import { researchRoot, saveResearchHistory } from "../research-storage";
+import { acquireResearchCompute } from "../research-compute";
+import { createHostedResearchQuota } from "../hosted-research-server";
+import { hostedResearchLiveConfigured } from "../hosted-research-policy";
 
-export const researchDirectory = path.resolve(".cache", "tradex-agent-lab");
+export const researchDirectory = researchRoot();
 export const modelName = () =>
   configuredModel(
     process.env.TRADEX_AGENT_OPENAI_MODEL ?? process.env.OPENAI_MODEL,
@@ -35,6 +39,7 @@ type Context<Settings, Snapshot, Event, Result> = {
   body: Record<string, unknown>;
   token: string;
   scope?: string;
+  userId?: string;
   lane: "study" | "discovery" | "index";
   settings: () => Settings;
   dispatchLimit: number;
@@ -116,6 +121,15 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
   const resume = body.action === "resume" || body.action === "retry";
   const release = liveAdmission.acquire();
   if (!release) return labError("Another live research run is active.", 429);
+  let compute;
+  try {
+    compute = acquireResearchCompute();
+  } catch {
+    release();
+    return labError("Research storage is unavailable. Contact the server administrator.", 503);
+  }
+  if (!compute) { release(); return labError("Another research or Python calculation is active.", 429); }
+  const releaseAll = () => { try { compute(); } finally { release(); } };
 
   const stop = new AbortController();
   const transport = new AbortController();
@@ -133,26 +147,26 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
   try {
     const prior = load();
     if (resume && (!prior?.resumable || prior.revision !== body.revision)) {
-      release();
+      releaseAll();
       return labError(
         "This checkpoint has changed or cannot be resumed. Reopen the saved run.",
         409,
       );
     }
     if (!resume && body.action !== "start" && body.action !== undefined) {
-      release();
+      releaseAll();
       return labError("Unknown research action.", 400);
     }
     if (prior && resume) {
       if (prior.settings.model !== modelName()) {
-        release();
+        releaseAll();
         return labError(
           "Restore the original model configuration to resume this run.",
           409,
         );
       }
       if (prior.reserved >= Math.min(ceiling, prior.settings.callLimit)) {
-        release();
+        releaseAll();
         return labError("Per-run OpenAI budget exhausted.", 409);
       }
       job = {
@@ -180,7 +194,7 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
     store.save(job);
     shared.tradexActiveLocalResearch = { lane, revision: job.revision, stop };
   } catch (error) {
-    release();
+    releaseAll();
     return labError(
       error instanceof Error &&
         /^(Choose |Invalid |Local research checkpoint)/.test(error.message)
@@ -191,11 +205,15 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
   }
 
   const current: Checkpoint<CoreSettings<Settings>, Snapshot> = job;
+  let quota: ReturnType<typeof createHostedResearchQuota> | null = null;
   return researchStream(
     request,
     transport,
     async (emit) => {
       try {
+        if (hostedResearchLiveConfigured() && option.userId)
+          quota = createHostedResearchQuota(option.userId, current.revision, current.settings.model,
+            lane === "discovery" ? "SCAN" : (current.settings.input as { symbol?: string }).symbol ?? "RESEARCH");
         emit(option.progress(current.revision));
         const reserve = createLiveBudget(
           path.join(researchDirectory, "live-v1"),
@@ -207,8 +225,12 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
         const model = createLiveModel(
           process.env.OPENAI_API_KEY!,
           current.settings.model,
-          () =>
-            reserveRunCall(current, limit, () => store.save(current), reserve),
+          async () => {
+            if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted" && !quota)
+              throw Error("Research quota admission unavailable.");
+            await reserveRunCall(current, limit, () => store.save(current), reserve);
+            await quota?.beforeDispatch();
+          },
         );
         const result = await option.start(
           current,
@@ -236,9 +258,13 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
           current.reserved < limit &&
           (!current.snapshot || option.canResume(current.snapshot));
         store.save(current);
+        if (option.scope) saveResearchHistory(option.scope, lane === "index" ? "index" : lane, "Agent " + lane + " · " + current.state, false, result);
         if (complete) option.retain?.(result);
+        await quota?.complete(result);
         return result;
       } catch (error) {
+        let quotaError = false;
+        try { await quota?.fail(); } catch { quotaError = true; }
         if (
           error instanceof Error &&
           error.message.startsWith("Local research checkpoint")
@@ -247,7 +273,7 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
         current.state = signal.aborted ? "interrupted" : "failed";
         current.reason = signal.aborted
           ? interruption(signal)
-          : researchFailure(error);
+          : quotaError ? "Research quota reconciliation unavailable; saved progress remains private." : researchFailure(error);
         current.resumable =
           current.reserved < Math.min(ceiling, current.settings.callLimit) &&
           (!current.snapshot || option.canResume(current.snapshot));
@@ -255,7 +281,7 @@ export async function localResearch<Settings, Snapshot, Event, Result>(
         throw Error(current.reason);
       } finally {
         delete shared.tradexActiveLocalResearch;
-        release();
+        releaseAll();
       }
     },
     option.finish,

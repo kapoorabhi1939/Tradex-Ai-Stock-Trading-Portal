@@ -7,6 +7,7 @@ import { closingForecast } from "./baseline";
 import { quantitativeReviews } from "./agents";
 import { INDEXES, type IndexInput, type IndexForecast } from "./contracts";
 import { nyTime, targetSession } from "./calendar";
+import { syntheticIndexForecast } from "./synthetic";
 
 export async function buildIndexForecast(
   input: IndexInput,
@@ -26,6 +27,7 @@ export async function buildIndexForecast(
       ...empty,
       reason: `Direct index data unavailable. A verified U.S. index listing for ${input.index} has not been established with this provider. Select ${INDEXES[input.index].proxy} ETF proxy research to estimate the ETF’s USD closing price.`,
     };
+  if (input.source === "fixture") return syntheticIndexForecast(input);
   try {
     if (input.source === "saved") {
       if (

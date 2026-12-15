@@ -28,7 +28,7 @@ COPY --chown=10001:10001 python/runner.py ./python/runner.py
 COPY --chown=10001:10001 python/backtesting ./python/backtesting
 COPY --chown=10001:10001 python/strategies ./python/strategies
 COPY --chown=10001:10001 deployment/container-entrypoint.mjs ./deployment/container-entrypoint.mjs
-RUN mkdir -p .cache/tradex-agent-lab .cache/python-lab .next/cache && chown -R 10001:10001 .cache .next/cache
+RUN mkdir -p .cache/tradex-agent-lab .cache/tradex-market .cache/python-lab .next/cache && chown -R 10001:10001 .cache .next/cache
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=10000 \
     TRADEX_PYTHON_EXECUTABLE=/opt/venv/bin/python \
     PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1

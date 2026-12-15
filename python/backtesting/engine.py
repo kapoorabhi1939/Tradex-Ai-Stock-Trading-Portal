@@ -1,5 +1,6 @@
 """Backtest with close signals and next-open fills, matching the TypeScript simulator."""
 import math
+import statistics
 from datetime import date
 from strategies.signals import strategy_signals
 
@@ -21,7 +22,7 @@ def validate(payload):
     import re
     if not isinstance(config["symbol"], str) or not re.fullmatch(r"[A-Z][A-Z0-9.]{0,9}", config["symbol"]):
         raise ValueError("Invalid symbol.")
-    if config["strategy"] not in ("sma", "ema", "rsi") or config["window"] not in ("full", "explore", "holdout"):
+    if config["strategy"] not in ("sma", "ema", "rsi") or config["window"] not in ("full", "explore", "holdout", "walk-forward"):
         raise ValueError("Invalid strategy or test window.")
     bounds = {"capital": (100, 10000000), "sizePercent": (1, 100), "fee": (0, 1000),
               "slippageBps": (0, 100), "shortPeriod": (2, 100), "longPeriod": (3, 150),
@@ -64,6 +65,11 @@ def validate(payload):
     if config["window"] == "explore":
         bars = bars[:split]
     first = max(warmup, split) if config["window"] == "holdout" else warmup
+    if config["window"] == "walk-forward":
+        first = max(warmup, 60, len(bars) // 2)
+        if len(bars) - first < 60:
+            raise ValueError("Walk-forward needs at least 60 bars after the initial warmup window.")
+        split = first
     if len(bars) - first < 2:
         raise ValueError("The requested window leaves insufficient data after indicator warmup.")
     return config, bars, first, split
@@ -73,6 +79,39 @@ def run_backtest(payload):
     config, bars, first, split = validate(payload)
     close = [bar["close"] for bar in bars]
     signals, indicators = strategy_signals(close, config)
+    result = simulate(config, bars, first, signals, indicators, payload["candles"][split - 1]["time"])
+    if config["window"] == "walk-forward":
+        result["folds"] = []
+        for fold in range(3):
+            start = first + (len(bars) - first) * fold // 3
+            end = first + (len(bars) - first) * (fold + 1) // 3
+            # Indicators use the expanding chronological prefix. Each fold
+            # starts independently in cash and never uses a later fill.
+            evaluated = simulate(config, bars[:end], start, signals[:end], {}, bars[start - 1]["time"])
+            result["folds"].append({
+                "warmupThrough": bars[start - 1]["time"],
+                "start": bars[start]["time"],
+                "end": bars[end - 1]["time"],
+                "metrics": evaluated["metrics"],
+            })
+        result["limitations"].append(
+            "Walk-forward uses fixed parameters and three sequential test folds. Each fold resets cash and positions. "
+            "Headline equity is a continuous run over the same test dates. No parameter fitting is performed."
+        )
+    return result
+
+
+def annualized_sharpe(curve, key):
+    if any(point[key] <= 0 for point in curve):
+        return None
+    returns = [current[key] / previous[key] - 1 for previous, current in zip(curve, curve[1:])]
+    if len(returns) < 2:
+        return None
+    deviation = statistics.stdev(returns)
+    return statistics.mean(returns) / deviation * math.sqrt(252) if deviation else None
+
+
+def simulate(config, bars, first, signals, indicators, split_date):
     capital = config["capital"]
     cash, quantity, entry_cost, realized, fees, slippage = capital, 0, 0, 0, 0, 0
     orders, trades, curve = [], [], []
@@ -143,14 +182,15 @@ def run_backtest(payload):
     return {
         "engine": "Python · Pandas + NumPy", "version": 1, "config": config,
         "window": {"kind": config["window"], "firstTradeDate": bars[first]["time"],
-                   "lastDate": bars[-1]["time"], "splitDate": payload["candles"][split - 1]["time"]},
+                   "lastDate": bars[-1]["time"], "splitDate": split_date},
         "metrics": {"startingEquity": capital, "finalEquity": final,
                     "returnPercent": (final / capital - 1) * 100, "maxDrawdown": drawdown,
                     "executedOrders": sum(order["status"] == "filled" for order in orders),
                     "closedTrades": len(trades),
                     "winRate": sum(order["realizedPnl"] > 0 for order in trades) / len(trades) * 100 if trades else None,
                     "fees": fees, "slippageCost": rounded(slippage), "realizedPnl": realized,
-                    "openQuantity": quantity, "buyHoldReturn": (curve[-1]["benchmark"] / capital - 1) * 100},
+                    "openQuantity": quantity, "buyHoldReturn": (curve[-1]["benchmark"] / capital - 1) * 100,
+                    "sharpe": annualized_sharpe(curve, "equity"), "benchmarkSharpe": annualized_sharpe(curve, "benchmark")},
         "orders": orders, "equity": curve, "indicators": indicators, "candles": bars,
         "limitations": [
             "Experimental long-only simulation with whole shares and next-open execution.",
@@ -158,5 +198,6 @@ def run_backtest(payload):
             "Buy-and-hold uses all starting capital and the same entry commission and slippage; its final position remains open.",
             "No dividends, taxes, market impact, borrow costs or liquidity constraints.",
             "Parameters must be fixed before holdout testing; repeated testing can overfit.",
+            "Annualized Sharpe uses daily equity returns, sample standard deviation, 252 sessions and a zero risk-free rate. Flat series have no Sharpe ratio.",
         ],
     }

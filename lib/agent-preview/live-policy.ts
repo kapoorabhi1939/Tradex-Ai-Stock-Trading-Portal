@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { configuredModel } from "./budget";
+import { hostedResearchLiveConfigured, hostedMarketExecutionAllowed } from "../hosted-research-policy";
 
 type Environment = Record<string, string | undefined>;
 export function liveLimits(env: Environment) {
@@ -49,7 +50,8 @@ export function liveStatus(env: Environment) {
     enabled:
       configurationValid &&
       !missing.length &&
-      env.NODE_ENV === "development" &&
+      ((env.NODE_ENV === "development" && env.TRADEX_RESEARCH_RUNTIME !== "self-hosted") ||
+        (hostedResearchLiveConfigured(env) && hostedMarketExecutionAllowed(env))) &&
       !env.VERCEL &&
       !env.NETLIFY &&
       env.TRADEX_DEMO_DEPLOYMENT !== "isolated" &&

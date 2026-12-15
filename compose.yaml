@@ -14,10 +14,26 @@ services:
       LOGIN_NOTIFICATIONS_MODE: "off"
       LOGIN_NOTIFICATIONS_AUTHORIZED: "false"
       LOGIN_NOTIFICATIONS_STORAGE_ENABLED: "false"
-      TRADEX_AGENT_EXTERNAL_AUTHORIZED: "false"
-      TRADEX_AGENT_OPENAI: "false"
-      TRADEX_AGENT_TWELVE_DATA: "false"
-      TRADEX_ACCOUNT_AGENT_LIVE_ENABLED: "false"
+      TRADEX_INTERNAL_TESTING: "false"
+      TRADEX_RESEARCH_RUNTIME: ${TRADEX_RESEARCH_RUNTIME:-off}
+      TRADEX_RESEARCH_ENABLED: ${TRADEX_RESEARCH_ENABLED:-false}
+      TRADEX_RESEARCH_ORIGIN: ${TRADEX_RESEARCH_ORIGIN:-}
+      TRADEX_RESEARCH_DATA_DIR: /app/.cache/tradex-agent-lab
+      TRADEX_RESEARCH_TEST_USER_IDS: ${TRADEX_RESEARCH_TEST_USER_IDS:-}
+      TRADEX_RESEARCH_PAID_APPROVED: ${TRADEX_RESEARCH_PAID_APPROVED:-false}
+      TRADEX_RESEARCH_MARKET_REQUESTS_APPROVED: ${TRADEX_RESEARCH_MARKET_REQUESTS_APPROVED:-false}
+      TRADEX_RESEARCH_QUOTA_SCHEMA: ${TRADEX_RESEARCH_QUOTA_SCHEMA:-}
+      TRADEX_MARKET_DISPLAY_APPROVED: ${TRADEX_MARKET_DISPLAY_APPROVED:-false}
+      TRADEX_PYTHON_ENABLED: ${TRADEX_PYTHON_ENABLED:-false}
+      TRADEX_INDEX_FORECAST_ENABLED: ${TRADEX_INDEX_FORECAST_ENABLED:-false}
+      TRADEX_AGENT_EXTERNAL_AUTHORIZED: ${TRADEX_AGENT_EXTERNAL_AUTHORIZED:-false}
+      TRADEX_AGENT_OPENAI: ${TRADEX_AGENT_OPENAI:-false}
+      TRADEX_AGENT_TWELVE_DATA: ${TRADEX_AGENT_TWELVE_DATA:-false}
+      TRADEX_ACCOUNT_AGENT_LIVE_ENABLED: ${TRADEX_ACCOUNT_AGENT_LIVE_ENABLED:-false}
+      NODE_OPTIONS: --max-old-space-size=768
+    cpus: 1.0
+    mem_limit: 2g
+    pids_limit: 128
     ports:
       - "127.0.0.1:3000:10000"
     read_only: true
@@ -29,6 +45,8 @@ services:
       - /app/.cache/python-lab:rw,nosuid,nodev,uid=10001,gid=10001,size=16m
     volumes:
       - research-data:/app/.cache/tradex-agent-lab
+      - market-data:/app/.cache/tradex-market
     restart: unless-stopped
 volumes:
   research-data:
+  market-data:

@@ -287,6 +287,9 @@ const server = createServer((req, res) => {
           return "$" + values.length;
         };
         for (const [key, value] of url.searchParams) {
+          // PostgREST adds a columns projection for array inserts/upserts.
+          // This fixture already validates the consistent keys in every row.
+          if (req.method === "POST" && key === "columns") continue;
           if (
             ["select", "order", "limit", "offset", "on_conflict"].includes(key)
           )

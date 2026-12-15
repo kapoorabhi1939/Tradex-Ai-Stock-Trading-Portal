@@ -220,7 +220,7 @@ export default function AgentLab({
             </span>
             <span>
               {embedded
-                ? "Synthetic prices · mock agent reasoning · account-owned local result"
+                ? "Synthetic prices · mock agent reasoning · account-owned result"
                 : "Local preview · simulated trades"}
             </span>
           </div>
@@ -528,7 +528,7 @@ export default function AgentLab({
         </div>
       </div>
       <footer className={s.footer}>
-        Research and simulated backtests · Local workspace
+        Research and simulated backtests · {embedded ? "Private account workspace" : "Local workspace"}
       </footer>
     </Root>
   );

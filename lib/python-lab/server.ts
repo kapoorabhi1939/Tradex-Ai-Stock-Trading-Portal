@@ -2,6 +2,7 @@ import "server-only";
 import { validInternalPreview } from "../internal-testing";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { syntheticCandles } from "../algo-preview/data";
 import type { Candle, Symbol as FixtureSymbol } from "../algo-preview/types";
 import { cachedResearchSeries } from "../market-data/twelve-data";
@@ -107,10 +108,22 @@ export async function executeBacktest(
     throw Error(
       "At least 60 historical bars are required in the selected dates.",
     );
+  if (config.window === "walk-forward") {
+    const warmup = config.strategy === "rsi" ? config.rsiPeriod + 1 : config.longPeriod;
+    if (candles.length - Math.max(warmup, 60, Math.floor(candles.length / 2)) < 60)
+      throw Error("Walk-forward needs at least 60 test bars after warmup. Extend the dates or shorten the indicator period.");
+  }
   const result = await runPython(config, candles, signal, userId);
   return {
     ...result,
-    data: { source: description, retrievedAt, lastDate: candles.at(-1)!.time },
+    data: {
+      source: description,
+      retrievedAt,
+      lastDate: candles.at(-1)!.time,
+      sha256: createHash("sha256").update(JSON.stringify(candles.map(bar => [
+        bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume
+      ]))).digest("hex"),
+    },
   };
 }
 

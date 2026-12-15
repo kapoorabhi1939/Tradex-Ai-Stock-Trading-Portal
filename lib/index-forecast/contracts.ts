@@ -23,7 +23,7 @@ export type IndexId = keyof typeof INDEXES;
 export type IndexInput = {
   index: IndexId;
   mode: "direct" | "proxy";
-  source: "live" | "saved";
+  source: "live" | "saved" | "fixture";
   review: boolean;
 };
 export type IndexCandle = {
@@ -51,7 +51,7 @@ export type IndexForecast = {
   reason?: string;
   index: IndexId;
   mode: "direct" | "proxy";
-  source: "live" | "saved";
+  source: "live" | "saved" | "fixture";
   generatedAt: string;
   generatedNewYork: string;
   target?: { date: string; open: string; close: string };
@@ -106,7 +106,7 @@ export function parseIndexInput(value: unknown): IndexInput {
     typeof row.index !== "string" ||
     !Object.hasOwn(INDEXES, row.index) ||
     !["direct", "proxy"].includes(String(row.mode)) ||
-    !["live", "saved"].includes(String(row.source)) ||
+    !["live", "saved", "fixture"].includes(String(row.source)) ||
     typeof row.review !== "boolean"
   )
     throw Error("Choose a supported index, instrument and data mode.");

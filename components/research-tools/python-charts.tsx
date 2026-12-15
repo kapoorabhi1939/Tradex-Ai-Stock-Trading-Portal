@@ -24,8 +24,9 @@ const appearance = {
 export default function PythonCharts({ result }: { result: PythonResult }) {
   const equity = useRef<HTMLDivElement>(null);
   const candles = useRef<HTMLDivElement>(null);
+  const drawdown = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!equity.current || !candles.current) return;
+    if (!equity.current || !candles.current || !drawdown.current) return;
     const equityChart = createChart(equity.current, {
       ...appearance,
       height: 250,
@@ -50,6 +51,19 @@ export default function PythonCharts({ result }: { result: PythonResult }) {
       })),
     );
     equityChart.timeScale().fitContent();
+    const drawdownChart = createChart(drawdown.current, { ...appearance, height: 180 });
+    const decline = drawdownChart.addSeries(AreaSeries, {
+      lineColor: "#ee8c9d",
+      topColor: "#ee8c9d08",
+      bottomColor: "#ee8c9d50",
+      priceFormat: { type: "percent", precision: 2, minMove: 0.01 },
+    });
+    let peak = result.metrics.startingEquity;
+    decline.setData(result.equity.map(point => {
+      peak = Math.max(peak, point.equity);
+      return { time: point.time, value: (point.equity / peak - 1) * 100 };
+    }));
+    drawdownChart.timeScale().fitContent();
     const priceChart = createChart(candles.current, {
       ...appearance,
       height: 340,
@@ -111,6 +125,7 @@ export default function PythonCharts({ result }: { result: PythonResult }) {
     return () => {
       marks.detach();
       equityChart.remove();
+      drawdownChart.remove();
       priceChart.remove();
     };
   }, [result]);
@@ -129,6 +144,12 @@ export default function PythonCharts({ result }: { result: PythonResult }) {
           role="img"
           aria-label="Python strategy equity and buy-and-hold curve"
         />
+      </section>
+      <section className={s.panel}>
+        <h2>Strategy drawdown</h2>
+        <p>Equity decline from the running high, shown as a percentage.</p>
+        <div ref={drawdown} className={s.chart} style={{ height: 180 }}
+          role="img" aria-label="Strategy drawdown from peak equity" />
       </section>
       <section className={s.panel}>
         <h2>Prices and simulated fills</h2>

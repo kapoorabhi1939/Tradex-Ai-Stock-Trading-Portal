@@ -66,8 +66,10 @@ export default function LiveLab({
   status,
   dates,
   workspace = false,
+  sharedSamples = true,
 }: {
   workspace?: boolean;
+  sharedSamples?: boolean;
   status: { enabled: boolean; missing: string[]; configurationValid: boolean };
   dates: { start: string; end: string };
 }) {
@@ -495,7 +497,7 @@ export default function LiveLab({
               >
                 {workspace && !executionAllowed && (
                   <p>
-                    Live provider execution awaits separate local approval.
+                    Live provider execution awaits separate server approval.
                     Review historical research or use the clearly labeled
                     fixture simulation with your current account.
                   </p>
@@ -631,7 +633,7 @@ export default function LiveLab({
                   >
                     {stopping ? "Stopping…" : "Cancel analysis"}
                   </button>
-                  {workspace && (
+                  {workspace && sharedSamples && (
                     <button
                       type="button"
                       className={s.primary}

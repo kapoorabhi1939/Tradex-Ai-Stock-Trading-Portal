@@ -21,7 +21,7 @@ export type PythonSettings = {
   sizePercent: number;
   fee: number;
   slippageBps: number;
-  window: "full" | "explore" | "holdout";
+  window: "full" | "explore" | "holdout" | "walk-forward";
   start: string;
   end: string;
 };
@@ -68,7 +68,10 @@ export type PythonResult = {
     realizedPnl: number;
     openQuantity: number;
     buyHoldReturn: number;
+    sharpe?: number | null;
+    benchmarkSharpe?: number | null;
   };
+  folds?: Array<{ warmupThrough: string; start: string; end: string; metrics: PythonResult["metrics"] }>;
   orders: Order[];
   equity: EquityPoint[];
   candles: Candle[];
@@ -78,7 +81,7 @@ export type PythonResult = {
     rsi?: (number | null)[];
   };
   limitations: string[];
-  data?: { source: string; retrievedAt: string | null; lastDate: string };
+  data?: { source: string; retrievedAt: string | null; lastDate: string; sha256?: string };
 };
 export function parsePythonInput(raw: unknown): PythonInput {
   if (!raw || typeof raw !== "object" || Array.isArray(raw))
@@ -91,7 +94,7 @@ export function parsePythonInput(raw: unknown): PythonInput {
     Object.keys(raw).sort().join(",") !== "config,source" ||
     !PYTHON_SYMBOLS.some((symbol) => symbol === config.symbol) ||
     !["sma", "ema", "rsi"].includes(config.strategy) ||
-    !["full", "explore", "holdout"].includes(config.window)
+    !["full", "explore", "holdout", "walk-forward"].includes(config.window)
   )
     throw Error("Select a supported instrument, strategy and test window.");
   const fields = Object.keys(DEFAULT_PYTHON).sort().join(",");

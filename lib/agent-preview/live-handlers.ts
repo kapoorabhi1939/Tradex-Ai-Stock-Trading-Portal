@@ -39,6 +39,7 @@ export async function studyHandler(
   body: Record<string, unknown>,
   token: string,
   scope?: string,
+  userId?: string,
 ) {
   const latest = path.join(
     scopedResearchDirectory(researchDirectory, scope),
@@ -60,6 +61,7 @@ export async function studyHandler(
     body,
     token,
     scope,
+    userId,
     lane: "study",
     settings: () => parseLiveInput(body.input),
     dispatchLimit: manualDispatchLimit,
@@ -109,6 +111,7 @@ export async function discoveryHandler(
   body: Record<string, unknown>,
   token: string,
   scope?: string,
+  userId?: string,
 ) {
   const latest = path.join(
     scopedResearchDirectory(researchDirectory, scope),
@@ -135,6 +138,7 @@ export async function discoveryHandler(
     body,
     token,
     scope,
+    userId,
     lane: "discovery",
     settings() {
       const universe = discoveryUniverse(

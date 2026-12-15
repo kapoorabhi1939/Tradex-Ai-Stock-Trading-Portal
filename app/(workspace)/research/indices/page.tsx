@@ -9,11 +9,15 @@ import {
 import { LockedFeature } from "@/components/product-surfaces";
 import { PageHeading, Panel } from "@/components/ui";
 import IndexLab from "@/components/research-tools/index-lab";
+import { accountResearchLocal } from "@/lib/agent-preview/account-access";
+import { hostedResearchConfigured, hostedMarketExecutionAllowed } from "@/lib/hosted-research-policy";
 
 export const metadata = { title: "Index Closing Forecast" };
 
 export default async function IndexResearch() {
   await requireUser();
+  if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted" && !(await accountResearchLocal()))
+    return <Panel><h1>Index Forecasting</h1><p>Restricted to authorized internal testers. Your other account features remain available.</p></Panel>;
   const membership = await getUserPlan();
   if (!indexResearchAllowed(membership.plan)) {
     return (
@@ -59,6 +63,7 @@ export default async function IndexResearch() {
       </>
     );
   return (
-    <IndexLab embedded savedAvailable={localSavedSourcesAllowed(process.env)} />
+    <IndexLab embedded savedAvailable={localSavedSourcesAllowed(process.env)} simulation={hostedResearchConfigured()}
+      marketAllowed={process.env.TRADEX_RESEARCH_RUNTIME !== "self-hosted" || hostedMarketExecutionAllowed()} />
   );
 }

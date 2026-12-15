@@ -53,7 +53,7 @@ function replaceCheckpoint(temporary: string, destination: string) {
 export function writeLocalJson(file: string, value: unknown) {
   const temporary = file + "." + randomUUID() + ".tmp";
   try {
-    mkdirSync(path.dirname(file), { recursive: true });
+    mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeFileSync(temporary, JSON.stringify(value), {
       mode: 0o600,
       flag: "wx",
@@ -115,7 +115,7 @@ export function interruption(signal: AbortSignal) {
 export function researchFailure(error: unknown) {
   if (
     error instanceof Error &&
-    /^(OpenAI |Per-run OpenAI |Daily OpenAI |Local OpenAI |Agent (context|requested|supplied|tool)|Model returned|Tool returned|Tool evidence|Twelve Data|SEC EDGAR|Comparison omitted|Local research checkpoint|Research reached|Research was canceled|The browser connection)/.test(
+    /^(OpenAI |Per-run OpenAI |Daily OpenAI |Local OpenAI |Agent (context|requested|supplied|tool)|Model returned|Tool returned|Tool evidence|Twelve Data|SEC EDGAR|Comparison omitted|Local research checkpoint|Research (quota|monthly|reached|was canceled)|The browser connection)/.test(
       error.message,
     )
   )

@@ -75,7 +75,27 @@ def test_flat_data_has_no_fabricated_win_rate():
     result = run_backtest(payload)
     assert result["orders"] == []
     assert result["metrics"]["winRate"] is None
+    assert result["metrics"]["sharpe"] is None
     assert result["metrics"]["finalEquity"] == 100000
+
+
+def test_walk_forward_partitions_test_dates_and_earlier_folds_ignore_later_prices():
+    payload = sample()
+    payload["config"]["window"] = "walk-forward"
+    result = run_backtest(payload)
+    assert len(result["folds"]) == 3
+    for fold in result["folds"]:
+        assert fold["warmupThrough"] < fold["start"] <= fold["end"]
+    assert result["folds"][0]["start"] == result["window"]["firstTradeDate"]
+    assert result["folds"][2]["end"] == result["window"]["lastDate"]
+    assert all(a["end"] == b["warmupThrough"] for a, b in zip(result["folds"], result["folds"][1:]))
+    later = copy.deepcopy(payload)
+    for bar in later["candles"]:
+        if bar["time"] > result["folds"][0]["end"]:
+            for key in ("open", "high", "low", "close"):
+                bar[key] *= 3
+    assert run_backtest(later)["folds"][0] == result["folds"][0]
+    assert math.isfinite(result["metrics"]["sharpe"])
 
 
 @pytest.mark.parametrize("mutation", ["unordered", "nan", "negative", "oversized", "extra", "fractional", "date"])

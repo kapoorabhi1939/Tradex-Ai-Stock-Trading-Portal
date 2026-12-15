@@ -10,7 +10,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 if sys.platform != "win32":
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, (12, 12))
-    resource.setrlimit(resource.RLIMIT_AS, (1024 ** 3, 1024 ** 3))
+    resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 ** 2, 768 * 1024 ** 2))
     resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 sys.path.insert(0, str(Path(__file__).resolve().parent))

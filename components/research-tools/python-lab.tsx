@@ -12,6 +12,7 @@ import PythonCharts from "./python-charts";
 import LabUnlock from "./lab-unlock";
 import s from "./tools.module.css";
 import { pythonResearchAllowed } from "@/lib/research-entitlements";
+import ExecutionHistory from "./execution-history";
 
 const explanations = {
   sma: "Buys after the short simple moving average crosses above the long average. Sells after the reverse crossover.",
@@ -23,7 +24,8 @@ const currency = (number: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-export default function PythonLab({ preview = false, embedded = false, savedAvailable = false, etfAllowed = true }: { preview?: boolean; embedded?: boolean; savedAvailable?: boolean; etfAllowed?: boolean }) {
+const ratio = (value?: number | null) => value == null ? "Unavailable" : value.toFixed(2);
+export default function PythonLab({ preview = false, embedded = false, savedAvailable = false, etfAllowed = true, marketAllowed = true }: { preview?: boolean; embedded?: boolean; savedAvailable?: boolean; etfAllowed?: boolean; marketAllowed?: boolean }) {
   const initialSource = preview || (savedAvailable && etfAllowed) ? "saved" : "fixture";
   const [config, setConfig] = useState<PythonSettings>(() => ({ ...DEFAULT_PYTHON, symbol: initialSource === "fixture" ? "AAPL" : DEFAULT_PYTHON.symbol }));
   const [source, setSource] = useState<PythonInput["source"]>(initialSource);
@@ -160,9 +162,9 @@ export default function PythonLab({ preview = false, embedded = false, savedAvai
                     if (next === "saved") set("symbol", "SPY");
                   }}
                 >
-                  <option value="live">
+                  {marketAllowed && <option value="live">
                     Twelve Data daily history · uses credits
-                  </option>
+                  </option>}
                   {(preview || (savedAvailable && etfAllowed)) && (
                     <option value="saved">
                       Saved real ETF history · local demonstration
@@ -200,6 +202,7 @@ export default function PythonLab({ preview = false, embedded = false, savedAvai
                   <option value="full">Full historical test</option>
                   <option value="explore">Exploration · first 70%</option>
                   <option value="holdout">Holdout · last 30%</option>
+                  <option value="walk-forward">Walk-forward · three test folds</option>
                 </select>
               </label>
               <details>
@@ -285,6 +288,8 @@ export default function PythonLab({ preview = false, embedded = false, savedAvai
                       result.metrics.maxDrawdown.toFixed(2) + "%",
                     ],
                     ["Closed trades", String(result.metrics.closedTrades)],
+                    ["Annualized Sharpe", ratio(result.metrics.sharpe)],
+                    ["Buy-and-hold Sharpe", ratio(result.metrics.benchmarkSharpe)],
                     [
                       "Win rate",
                       result.metrics.winRate === null
@@ -309,12 +314,20 @@ export default function PythonLab({ preview = false, embedded = false, savedAvai
                   {currency(result.metrics.slippageCost)} slippage cost
                 </p>
                 <p className={s.notice}>
-                  {result.data?.source.includes("Synthetic")
+                    {result.data?.source.toLowerCase().includes("synthetic")
                     ? "Synthetic demonstration prices. These results do not describe historical market performance."
                     : "Historical simulation. Past strategy performance does not establish future returns."}
                 </p>
               </section>
               <PythonCharts result={result} />
+              {result.folds && <section className={s.panel} aria-label="Walk-forward test folds">
+                <h2>Walk-forward test folds</h2>
+                <p>Each fold starts with fresh cash and fixed settings. The main equity curve carries positions across the full test period.</p>
+                {result.folds.map((fold, i) => <details key={fold.start}>
+                  <summary>Fold {i + 1} · {fold.start} to {fold.end}</summary>
+                  <p>Indicator history through {fold.warmupThrough}. Strategy return {fold.metrics.returnPercent.toFixed(2)}%, benchmark {fold.metrics.buyHoldReturn.toFixed(2)}%, drawdown {fold.metrics.maxDrawdown.toFixed(2)}%, Sharpe {ratio(fold.metrics.sharpe)}.</p>
+                </details>)}
+              </section>}
               <section className={s.panel}>
                 <details>
                   <summary>
@@ -381,6 +394,7 @@ export default function PythonLab({ preview = false, embedded = false, savedAvai
           )}
         </div>
       </div>
+      {embedded && <ExecutionHistory tools={["python"]} refreshKey={result} />}
     </Container>
   );
 }

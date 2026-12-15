@@ -6,14 +6,17 @@ import LiveLab from "./live-lab";
 import { defaultDates } from "@/lib/agent-preview/live-contracts";
 import type { LabResult } from "@/lib/agent-preview/contracts";
 import s from "./lab.module.css";
+import ExecutionHistory from "../research-tools/execution-history";
 
 export default function AgentWorkspace({
   local,
   scanner = false,
   initialResult,
   hosted = false,
+  sharedSamples = true,
 }: {
   hosted?: boolean;
+  sharedSamples?: boolean;
   local: boolean;
   scanner?: boolean;
   initialResult?: LabResult | null;
@@ -68,16 +71,17 @@ export default function AgentWorkspace({
       </div>
       {!local ? (
         <section className={s.panel}>
-          <h2>Research execution awaits deployment approval</h2>
+          <h2>Research execution is restricted</h2>
           <p>
-            These account research tools currently run only in the authenticated
-            local application. Live provider execution and commercial data
-            display require separate approval.
+            These tools require an approved server configuration and an authorized
+            testing account. Provider execution and commercial data display
+            require separate approval. Your account&apos;s other features remain available.
           </p>
         </section>
       ) : mode === "archive" ? (
         <LiveLab
           workspace
+          sharedSamples={sharedSamples}
           dates={defaultDates()}
           status={{ enabled: false, missing: [], configurationValid: true }}
         />
@@ -88,6 +92,7 @@ export default function AgentWorkspace({
           initialResult={initialResult}
         />
       )}
+      {local && !hosted && <ExecutionHistory tools={["fixture", "study", "discovery"]} />}
     </section>
   );
 }

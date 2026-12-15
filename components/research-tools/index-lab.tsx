@@ -8,17 +8,18 @@ import {
 } from "@/lib/index-forecast/contracts";
 import LabUnlock from "./lab-unlock";
 import s from "./tools.module.css";
+import ExecutionHistory from "./execution-history";
 
 const number = (value: number) =>
   value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-export default function IndexLab({ preview = false, embedded = false, savedAvailable = false }: { preview?: boolean; embedded?: boolean; savedAvailable?: boolean }) {
+export default function IndexLab({ preview = false, embedded = false, savedAvailable = false, marketAllowed = true, simulation = false }: { preview?: boolean; embedded?: boolean; savedAvailable?: boolean; marketAllowed?: boolean; simulation?: boolean }) {
   const [index, setIndex] = useState<IndexId>("SPX");
   const [mode, setMode] = useState<"direct" | "proxy">(preview ? "direct" : "proxy");
-  const [source, setSource] = useState<"live" | "saved">(
-    preview || savedAvailable ? "saved" : "live",
+  const [source, setSource] = useState<"live" | "saved" | "fixture">(
+    simulation ? "fixture" : preview || savedAvailable ? "saved" : "live",
   );
   const [review, setReview] = useState(false);
   const [ready, setReady] = useState(!preview);
@@ -171,7 +172,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
                     share and represents the ETF’s closing price.
                   </p>
                 )}
-                {(preview || savedAvailable) && (
+                {(preview || savedAvailable || simulation) && (
                   <label>
                     Data source
                     <select
@@ -180,12 +181,13 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
                         setSource(event.target.value as typeof source)
                       }
                     >
-                      <option value="saved">
+                      {simulation && <option value="fixture">Synthetic simulation · no market data or paid calls</option>}
+                      {(preview || savedAvailable) && <option value="saved">
                         Saved real ETF snapshot · historical demonstration
-                      </option>
-                      <option value="live">
+                      </option>}
+                      {marketAllowed && <option value="live">
                         Latest provider observations · uses credits
-                      </option>
+                      </option>}
                     </select>
                   </label>
                 )}
@@ -254,7 +256,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
             <>
               <section className={s.panel} aria-label="Closing forecast report">
                 <span className={s.badge}>
-                  {report.source === "saved"
+                  {report.source === "fixture" ? "SYNTHETIC SIMULATION · no provider data" : report.source === "saved"
                     ? "Historical demonstration · saved real data"
                     : "Provider-backed observations"}
                 </span>
@@ -275,7 +277,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
                     }).format(new Date(report.target.close))}{" "}
                   New York
                 </p>
-                <h3>Estimated ETF closing price</h3>
+                <h3>{report.source === "fixture" ? "Simulated ETF closing price" : "Estimated ETF closing price"}</h3>
                 <div className={s.forecastPrice}>
                   USD {number(report.estimate!.close)}
                 </div>
@@ -287,7 +289,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
                 </p>
                 <dl className={s.metrics}>
                   <div>
-                    <dt>Latest verified observation</dt>
+                    <dt>{report.source === "fixture" ? "Last simulated observation" : "Latest verified observation"}</dt>
                     <dd>{number(report.observation!.level)}</dd>
                   </div>
                   <div>
@@ -309,8 +311,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
                   calculation
                 </p>
                 <p>
-                  Generated · {report.generatedNewYork} · Twelve Data snapshot
-                  retrieved {report.instrument?.retrievedAt}
+                  Generated · {report.generatedNewYork} · {report.source === "fixture" ? "Synthetic scenario timestamp" : "Twelve Data snapshot retrieved"} {report.instrument?.retrievedAt}
                 </p>
                 <p className={s.notice}>
                   Experimental estimate. The interval is based on historical
@@ -418,6 +419,7 @@ export default function IndexLab({ preview = false, embedded = false, savedAvail
           )}
         </div>
       </div>
+      {embedded && <ExecutionHistory tools={["index"]} refreshKey={report} />}
     </Container>
   );
 }

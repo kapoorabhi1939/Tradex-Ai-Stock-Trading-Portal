@@ -5,11 +5,15 @@ import {
   privatePost,
   researchProductionReady,
   privateHeaders,
+  researchToolAccountAllowed,
 } from "@/lib/research-access";
 import { parseIndexInput } from "@/lib/index-forecast/contracts";
 import { buildIndexForecast } from "@/lib/index-forecast/server";
 import { getUserPlan } from "@/lib/membership/server";
 import { indexResearchAllowed } from "@/lib/research-entitlements";
+import { accountResearchScope } from "@/lib/agent-preview/account-scope";
+import { saveResearchHistory } from "@/lib/research-storage";
+import { acquireResearchCompute } from "@/lib/research-compute";
 
 export async function POST(request: Request) {
   if (!privatePost(request))
@@ -17,18 +21,19 @@ export async function POST(request: Request) {
       { error: "Request origin was rejected." },
       { status: 403, headers: privateHeaders },
     );
-  if (!(await researchUser()))
+  const user = await researchUser();
+  if (!user)
     return NextResponse.json(
       { error: "Sign in to forecast an index." },
       { status: 401, headers: privateHeaders },
     );
-  if (!researchProductionReady("index"))
+  if (!(await researchToolAccountAllowed(request, user.id)))
     return NextResponse.json(
       {
         error:
-          "Index forecasting awaits deployment and market-display approval.",
+          "Research tools are restricted to authorized internal testers.",
       },
-      { status: 503, headers: privateHeaders },
+      { status: 403, headers: privateHeaders },
     );
   try {
     const membership = await getUserPlan();
@@ -48,6 +53,7 @@ export async function POST(request: Request) {
   }
   try {
     const input = parseIndexInput(await readLabBody(request));
+    if (!researchProductionReady("index", input.source)) return NextResponse.json({ error: "This source requires execution and commercial market-data approval. Choose the synthetic simulation when enabled." }, { status: 503, headers: privateHeaders });
     if (input.review)
       return NextResponse.json(
         {
@@ -56,9 +62,13 @@ export async function POST(request: Request) {
         },
         { status: 403, headers: privateHeaders },
       );
-    return NextResponse.json(await buildIndexForecast(input), {
-      headers: privateHeaders,
-    });
+    const release = acquireResearchCompute();
+    if (!release) return NextResponse.json({ error: "Another research or Python calculation is active." }, { status: 429, headers: privateHeaders });
+    try {
+      const result = await buildIndexForecast(input);
+      saveResearchHistory(accountResearchScope(process.env.NEXT_PUBLIC_SUPABASE_URL!, user.id), "index", input.index + " · " + input.mode, input.source === "fixture", result);
+      return NextResponse.json(result, { headers: privateHeaders });
+    } finally { release(); }
   } catch {
     return NextResponse.json(
       { error: "Choose valid index settings." },

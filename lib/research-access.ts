@@ -2,6 +2,8 @@ import "server-only";
 import { internalUserAllowed, validInternalPreview } from "./internal-testing";
 import { createClient } from "./supabase/server";
 import { supabaseConfigured } from "./supabase/config";
+import { hostedResearchConfigured, hostedMarketExecutionAllowed, hostedResearchRequestAllowed } from "./hosted-research-policy";
+import { hostedResearchAccountAllowed } from "./hosted-research-server";
 
 export async function researchUser() {
   if (!supabaseConfigured()) return null;
@@ -12,7 +14,14 @@ export async function researchUser() {
     : data.user;
 }
 export { privatePost } from "./research-policy";
-export function researchProductionReady(kind: "index" | "python") {
+export async function researchToolAccountAllowed(request: Request, userId: string) {
+  if (process.env.TRADEX_RESEARCH_RUNTIME !== "self-hosted") return true;
+  return hostedResearchRequestAllowed(request) && await hostedResearchAccountAllowed(userId);
+}
+export function researchProductionReady(kind: "index" | "python", source?: string) {
+  if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted")
+    return hostedResearchConfigured() && process.env[kind === "python" ? "TRADEX_PYTHON_ENABLED" : "TRADEX_INDEX_FORECAST_ENABLED"] === "true" &&
+      (source === "fixture" || (source === "live" && hostedMarketExecutionAllowed()));
   return (
     (kind === "python" &&
       validInternalPreview() &&
