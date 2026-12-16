@@ -12,7 +12,7 @@ export const metadata = { title: "Sign in" };
 export default async function Login({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; signedOut?: string }>;
+  searchParams: Promise<{ next?: string; signedOut?: string; reset?: string }>;
 }) {
   const params = await searchParams;
   const configured = supabaseConfigured();
@@ -80,6 +80,16 @@ export default async function Login({
               You have been signed out.
             </p>
           )}
+          {params.reset === "1" && (
+            <p className="form-message success" role="status">
+              Password updated. Sign in with your new password.
+            </p>
+          )}
+          {params.reset === "review" && (
+            <p className="form-message" role="status">
+              Password updated. Session revocation could not be verified. Sign in with your new password.
+            </p>
+          )}
           <ActionForm
             action={signIn}
             label="Sign in to workspace →"
@@ -114,6 +124,10 @@ export default async function Login({
               />
             </label>
           </ActionForm>
+          <div className="email-auth-actions">
+            <Link href="/forgot-password" className="text-link">Forgot password?</Link>
+            <Link href="/verify-email" className="text-link">Verify your email</Link>
+          </div>
           <p className="login-help">
             Use your workspace account. New to Tradex?
           </p>

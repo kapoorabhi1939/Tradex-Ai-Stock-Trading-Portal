@@ -22,13 +22,27 @@ export const metadata = { title: "Dashboard" };
 export default async function Dashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ symbol?: string }>;
+  searchParams: Promise<{ symbol?: string; verified?: string; notice?: string }>;
 }) {
-  const [data, membership, params] = await Promise.all([
-    getWorkspace(),
-    getUserPlan(),
-    searchParams,
-  ]);
+  const params = await searchParams;
+  if (params.notice === "admin-required") {
+    return (
+      <>
+        <PageHeading eyebrow="YOUR WORKSPACE" title="Administrator access required" description="Your account can continue to the TradeX workspace." />
+        <Link href="/dashboard" prefetch={false} className="button secondary">Return to Market overview</Link>
+      </>
+    );
+  }
+  if (params.verified === "1") {
+    return (
+      <>
+        <PageHeading eyebrow="YOUR WORKSPACE" title="Welcome to TradeX" description="Your email is verified and your workspace is ready." />
+        <WorkspaceHub />
+        <Link href="/dashboard" prefetch={false} className="text-link">Open Market overview →</Link>
+      </>
+    );
+  }
+  const [data, membership] = await Promise.all([getWorkspace(), getUserPlan()]);
   let selected = "AAPL";
   try {
     selected = symbolKey(params.symbol ?? "AAPL");

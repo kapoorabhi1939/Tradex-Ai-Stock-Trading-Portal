@@ -1,19 +1,73 @@
-name: Container release check
+name: TradeX tested container release
 on:
   push:
     branches: [codex/unified-release-20261126]
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'public/**'
+      - 'python/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'deployment/**'
+      - 'package*.json'
+      - 'requirements.txt'
+      - '*config.*'
+      - 'proxy.ts'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/container-release-check.yml'
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: tradex-container-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   container:
+    if: github.repository == 'kapoorabhi1939/Tradex-Ai-Stock-Trading-Portal' && github.ref == 'refs/heads/codex/unified-release-20261126'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/kapoorabhi1939/tradex-ai-stock-trading-portal
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Build locally on the runner (no registry push)
-        run: docker build --tag tradex:release .
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: 3.14.6
+      - name: Scan the tracked source for secrets
+        run: |
+          scan_dir=$(mktemp -d)
+          trap 'rm -rf -- "$scan_dir"' EXIT
+          git archive HEAD | tar -x -C "$scan_dir"
+          docker run --rm --network none -v "$scan_dir:/scan:ro" \
+            ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
+            dir --no-banner --redact=100 /scan
+      - name: Test JavaScript and audit production dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt
+          npm ci --no-audit --no-fund
+          npm exec -- next typegen
+          npm run lint
+          npm run typecheck
+          npm test
+          npm audit --omit=dev --audit-level=high
+      - name: Build the Linux AMD64 runtime image on the runner
+        run: |
+          docker build --platform linux/amd64 --tag tradex:release \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Start without external networking, credentials or published ports
         run: |
           test "$(docker image inspect tradex:release --format '{{.Config.User}}')" = "10001:10001"
@@ -26,7 +80,7 @@ jobs:
           done
           docker exec tradex-smoke node --input-type=module -e "
             const base='http://127.0.0.1:10000';
-            for (const path of ['/', '/pricing', '/login', '/signup', '/api/health']) {
+            for (const path of ['/', '/pricing', '/login', '/signup', '/verify-email', '/forgot-password', '/api/health']) {
               const r=await fetch(base+path);
               if(r.status!==200) throw Error(path+' returned '+r.status);
               const body=await r.text();
@@ -41,6 +95,35 @@ jobs:
           "
       - name: Run the original bounded Python engine
         run: docker exec -i tradex-smoke /opt/venv/bin/python -I -B - < scripts/container-smoke.py
+      - name: Publish the tested commit and record its immutable digest
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          visibility_status=$(curl -sS --max-time 15 -o "$RUNNER_TEMP/tradex-package.json" -w '%{http_code}' \
+            -H "Authorization: Bearer $GHCR_TOKEN" -H 'Accept: application/vnd.github+json' \
+            'https://api.github.com/users/kapoorabhi1939/packages/container/tradex-ai-stock-trading-portal')
+          case "$visibility_status" in
+            200) jq -e '.visibility == "private"' "$RUNNER_TEMP/tradex-package.json" >/dev/null ;;
+            404) ;; # GitHub creates new container packages as private.
+            *) printf 'Could not verify private package visibility.\n' >&2; exit 1 ;;
+          esac
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          ref="$IMAGE:sha-$GITHUB_SHA"
+          if registry_result=$(docker buildx imagetools inspect "$ref" 2>&1); then
+            docker pull "$ref" >/dev/null
+            test "$(docker image inspect "$ref" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          elif [[ "$registry_result" == *"$ref: not found"* || "$registry_result" == *"manifest unknown"* ]]; then
+            docker tag tradex:release "$ref"
+            docker push "$ref"
+          else
+            printf 'Could not establish whether this commit is already published.\n' >&2
+            exit 1
+          fi
+          pin=$(docker image inspect "$ref" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -m1 -F "$IMAGE@sha256:")
+          [[ "$pin" =~ @sha256:[0-9a-f]{64}$ ]]
+          printf '### TradeX image awaiting operator deployment\n\nCommit: `%s`\n\nImage: `%s`\n' "$GITHUB_SHA" "$pin" >> "$GITHUB_STEP_SUMMARY"
       - name: Remove only this runner's test container
         if: always()
         run: docker rm --force tradex-smoke || true

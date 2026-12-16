@@ -78,6 +78,7 @@ export default async function Signup({
                 " selected. Checkout and payment processing are not currently enabled."}
           </p>
           <SignupForm action={signUp} />
+          <p className="login-help">Already registered? <Link href="/verify-email" className="text-link">Verify your email</Link>.</p>
           <Link href="/pricing" className="text-link">
             <ArrowLeft size={14} /> Compare plans
           </Link>
