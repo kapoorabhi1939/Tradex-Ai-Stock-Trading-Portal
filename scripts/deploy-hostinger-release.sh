@@ -4,7 +4,7 @@ umask 077
 
 base=/var/www/tradexinsights
 source_url=https://github.com/kapoorabhi1939/Tradex-Ai-Stock-Trading-Portal
-repository=ghcr.io/kapoorabhi1939/tradex-ai-stock-trading-portal
+repository=ghcr.io/kapoorabhi1939/tradex-hostinger-private
 container=tradex-web-1
 if [[ $# != 2 || ! $1 =~ ^[a-f0-9]{40}$ || ! $2 =~ ^sha256:[a-f0-9]{64}$ ]]; then
   printf 'Usage: bash deploy-hostinger-release.sh <approved-commit> <image-digest>\n' >&2
