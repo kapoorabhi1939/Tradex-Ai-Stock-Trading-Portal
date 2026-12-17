@@ -64,9 +64,9 @@ jobs:
           npm run typecheck
           npm test
           npm audit --omit=dev --audit-level=high
-      - name: Build the Linux AMD64 runtime image on the runner
+      - name: Build a fresh Linux AMD64 runtime image on the runner
         run: |
-          docker build --platform linux/amd64 --tag tradex:release \
+          docker build --no-cache --platform linux/amd64 --tag tradex:release \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
       - name: Start without external networking, credentials or published ports
@@ -96,6 +96,16 @@ jobs:
           "
       - name: Run the original bounded Python engine
         run: docker exec -i tradex-smoke /opt/venv/bin/python -I -B - < scripts/container-smoke.py
+      - name: Verify the clean build generated its Server Actions key
+        run: |
+          docker exec tradex-smoke node -e '
+            const manifest = require("/app/.next/server/server-reference-manifest.json");
+            if (process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY || typeof manifest.encryptionKey !== "string" ||
+                Buffer.from(manifest.encryptionKey, "base64").length !== 32) {
+              throw Error("Expected an independent, build-generated Server Actions key");
+            }
+            console.log("Fresh build-generated key verified without printing it");
+          '
       - name: Require an existing private container package before publishing
         id: private_package
         env:
