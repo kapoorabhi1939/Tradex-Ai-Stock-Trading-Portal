@@ -39,7 +39,7 @@ jobs:
           build=$(mktemp -d)
           printf 'FROM scratch\nCOPY marker /registry-bootstrap\n' > "$build/Dockerfile"
           printf 'TradeX registry bootstrap. No application files.\n' > "$build/marker"
-          docker build --network none --platform linux/amd64 --tag "$image" "$build"
+          docker build --provenance=false --network none --platform linux/amd64 --tag "$image" "$build"
           docker push "$image"
           api_request --fail "$api" |
             jq -e --arg owner "$owner" --arg package "$package" '
