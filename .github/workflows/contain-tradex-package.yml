@@ -1,0 +1,42 @@
+name: Contain the exposed TradeX container
+on:
+  push:
+    branches: [codex/unified-release-20261126]
+    paths:
+      - '.github/workflows/contain-tradex-package.yml'
+permissions: {}
+jobs:
+  contain:
+    if: github.repository == 'kapoorabhi1939/Tradex-Ai-Stock-Trading-Portal' && github.ref == 'refs/heads/codex/unified-release-20261126'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      packages: write
+    steps:
+      - name: Verify and remove only the audited public package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          api=users/kapoorabhi1939/packages/container/tradex-ai-stock-trading-portal
+          tag=sha-919633089d4c0d859fa4801f704b668ecc6a6c9a
+          root=sha256:8fe13a3cef0c9a2aa60e150fdad6f047a411fb4f8a7a405f87fe21f11bd08542
+          runtime=sha256:ff3c3f04bd006c2b836aebee0e068980e87f8bf9500c3ffb1cd6960bbbe83e32
+          attest=sha256:6f5a4037e42b8c5fa54f625a7e294d45df8370a72eae32be17730bb1a29076b3
+          gh api "$api" | jq -e '
+            .owner.login == "kapoorabhi1939"
+            and .name == "tradex-ai-stock-trading-portal"
+            and .package_type == "container"
+            and .visibility == "public"
+          ' >/dev/null
+          gh api --paginate --slurp "$api/versions?per_page=100" |
+            jq -e --arg root "$root" --arg runtime "$runtime" --arg attest "$attest" --arg tag "$tag" '
+              add as $versions |
+              ([$versions[] | select(.id == 1781753937 and .name == $root and .metadata.container.tags == [$tag])] | length) == 1
+              and all($versions[];
+                .name == $root
+                or ((.name == $runtime or .name == $attest) and .metadata.container.tags == [])
+              )
+            ' >/dev/null
+          gh api --method DELETE "$api" --silent
+          printf 'Verified package and version identity. GitHub accepted the deletion.\n' >> "$GITHUB_STEP_SUMMARY"
