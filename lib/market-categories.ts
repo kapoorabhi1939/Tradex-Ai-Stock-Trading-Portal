@@ -22,14 +22,14 @@ export const marketCategories = [
   },
   {
     title: "Crypto",
-    description: "Provider-supported digital assets",
+    description: "Digital assets",
     href: "/research",
     action: "Search crypto",
     assetClass: "crypto" as const,
   },
   {
     title: "Commodities",
-    description: "Provider-supported spot instruments",
+    description: "Spot instruments",
     href: "/research",
     action: "Search commodities",
     assetClass: "commodity" as const,
@@ -37,8 +37,8 @@ export const marketCategories = [
   {
     title: "Futures",
     description:
-      "Futures research is coming soon when a legitimate data provider is connected.",
-    action: "No contract data displayed",
+      "Futures research is coming soon.",
+    action: "Currently unavailable",
     assetClass: "future" as const,
     comingSoon: true,
   },

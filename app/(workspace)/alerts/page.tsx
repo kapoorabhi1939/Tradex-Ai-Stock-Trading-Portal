@@ -17,7 +17,7 @@ export default async function Alerts() {
         title="Stay close to your thesis."
         description={`Track price and technical conditions across your saved instruments. ${data.rules.length} of ${limit} alert rules used.`}
       />
-      <AlertsManager rules={data.rules} activity={data.activity} />
+      <AlertsManager limit={limit} rules={data.rules} activity={data.activity} />
     </>
   );
 }

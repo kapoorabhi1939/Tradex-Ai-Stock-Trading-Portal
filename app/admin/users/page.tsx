@@ -1,6 +1,6 @@
 import { AdminStatus, AdminTable } from "@/components/admin-surfaces";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
-import { getAdminUsers } from "@/lib/admin-live";
+import { getAdminUsers, getAdminMemberships } from "@/lib/admin-live";
 import { planName } from "@/lib/membership/entitlements";
 import { PLAN_KEYS } from "@/lib/membership/types";
 import { setMembershipPlan } from "@/app/actions/admin";
@@ -9,7 +9,8 @@ export const metadata = { title: "Admin users" };
 const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
 export default async function AdminUsers() {
-  const users = await getAdminUsers();
+  const [users, memberships] = await Promise.all([getAdminUsers(), getAdminMemberships()]);
+  const expired = new Set(memberships.filter(m => m.expired).map(m=>m.userId));
   return (
     <>
       <PageHeading
@@ -50,7 +51,7 @@ export default async function AdminUsers() {
                 </td>
                 <td>{date.format(new Date(user.createdAt))}</td>
                 <td>
-                  <AdminStatus>{user.membershipStatus}</AdminStatus>
+                  <AdminStatus>{expired.has(user.userId) ? "expired" : user.membershipStatus}</AdminStatus>
                   <form action={setMembershipPlan} className="admin-plan-form">
                     <input type="hidden" name="user_id" value={user.userId} />
                     <select
@@ -65,6 +66,9 @@ export default async function AdminUsers() {
                         </option>
                       ))}
                     </select>
+                    {(expired.has(user.userId) || user.membershipStatus !== "active") && (
+                      <label><input type="checkbox" required /> Reactivate this account’s plan{expired.has(user.userId) ? " without an end date" : ""}</label>
+                    )}
                     <button
                       className="button secondary small-button"
                       type="submit"

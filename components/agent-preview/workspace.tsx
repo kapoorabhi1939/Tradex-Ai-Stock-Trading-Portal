@@ -1,4 +1,5 @@
 "use client";
+import { LockedFeature } from "../product-surfaces";
 import Link from "next/link";
 import { useState } from "react";
 import AgentLab from "./lab";
@@ -24,16 +25,16 @@ export default function AgentWorkspace({
   const [mode, setMode] = useState<"archive" | "simulation">(
     scanner ? "simulation" : "archive",
   );
+  if (!local && !hosted) return <LockedFeature title={scanner ? "Market Scanner" : "AI Research Agents"}>
+    {scanner ? "Screen stocks side by side to find ideas for your watchlist." : "Follow an idea from the first signal through technical analysis and a risk review."}
+  </LockedFeature>;
   if (hosted)
     return (
       <section className={s.lab + " " + s.embedded}>
         <div className={s.workspaceIntro}>
           <h1>{scanner ? "Market Scanner" : "Five-Agent Research"}</h1>
           <p>
-            Restricted internal testing · synthetic prices and deterministic
-            mock reasoning. Live providers and durable account research history
-            are disabled. Results remain in this page until navigation or
-            refresh.
+            Simulation with synthetic prices. Results last until you leave or refresh this page.
           </p>
           <Link href="/strategies/algo">Trading terminal</Link>
         </div>
@@ -55,7 +56,7 @@ export default function AgentWorkspace({
             aria-pressed={mode === "archive"}
             onClick={() => setMode("archive")}
           >
-            Saved real research
+            Saved research
           </button>
           <button
             type="button"
@@ -63,22 +64,13 @@ export default function AgentWorkspace({
             aria-pressed={mode === "simulation"}
             onClick={() => setMode("simulation")}
           >
-            Fixture simulation
+            Run simulation
           </button>
           <Link href="/research/indices">Index forecasting</Link>
           <Link href="/strategies/algo">Trading terminal</Link>
         </nav>
       </div>
-      {!local ? (
-        <section className={s.panel}>
-          <h2>Research execution is restricted</h2>
-          <p>
-            These tools require an approved server configuration and an authorized
-            testing account. Provider execution and commercial data display
-            require separate approval. Your account&apos;s other features remain available.
-          </p>
-        </section>
-      ) : mode === "archive" ? (
+      {mode === "archive" ? (
         <LiveLab
           workspace
           sharedSamples={sharedSamples}

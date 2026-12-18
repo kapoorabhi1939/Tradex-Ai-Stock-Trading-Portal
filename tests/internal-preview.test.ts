@@ -57,7 +57,7 @@ test("internal provider restriction denies before any market/model transport dis
           throw Error("must not run");
         },
       ),
-      /restricted/,
+      /Market prices are currently unavailable/,
     );
     for (const create of [
       createOpenAIForecastProvider,

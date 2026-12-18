@@ -4,7 +4,8 @@ import { PlanBadge, PlanFeatures } from "@/components/product-surfaces";
 import { plans } from "@/lib/plans";
 import { getUserPlan, getBillingHistory } from "@/lib/membership/server";
 export const metadata = { title: "Plans & Membership" };
-export default async function Plans() {
+export default async function Plans({ searchParams }: {searchParams:Promise<{focus?:string}>}) {
+  const { focus } = await searchParams;
   const [membership, transactions] = await Promise.all([
     getUserPlan(),
     getBillingHistory(),
@@ -14,43 +15,35 @@ export default async function Plans() {
       <PageHeading
         eyebrow="PLANS & MEMBERSHIP"
         title="Choose your research depth."
-        description="Your real account membership controls access. Preview plan switching never changes this account."
+        description="Prices in USD. Online upgrades are currently unavailable."
       />
       <Panel>
-        <p>
-          Current plan: <strong>{membership.plan.toUpperCase()}</strong> ·{" "}
-          {membership.status}
-        </p>
-        <p>
-          These are the current configured USD prices. Paid checkout and PayPal
-          are not enabled; no payment or plan change can be made here.
-        </p>
+        <p>Current access · <strong>{membership.plan.toUpperCase()}</strong></p>
+        {membership.billingPlan !== membership.plan && <p>Your previous membership is no longer active.</p>}
+        <p>Paused alerts count toward your total. Monthly forecasts are shared across external models. Research availability varies by symbol and feature.</p>
         <Link className="text-link" href="/settings#billing">
           Account and billing history →
         </Link>
       </Panel>
       <div className="integration-plan-grid">
         {plans.map((plan) => (
-          <Panel key={plan.key}>
+          <article className="panel" data-focused={focus === plan.key} id={plan.key} key={plan.key}>
             <PlanBadge plan={plan.name} />
+            {focus === plan.key && membership.plan !== plan.key && <p>Online upgrades are currently unavailable. <Link className="text-link" href="/support">Ask about {plan.name} →</Link></p>}
             <h2>
               {plan.price}
               <small> / month</small>
             </h2>
             <p>{plan.audience}</p>
             <PlanFeatures features={plan.features} />
-            <p>
-              {membership.plan === plan.key
-                ? "Your current membership"
-                : "Paid activation unavailable"}
-            </p>
-          </Panel>
+            {membership.plan === plan.key && <strong>Your current membership</strong>}
+          </article>
         ))}
       </div>
       <Panel>
         <h2>Billing history</h2>
         {!transactions.length ? (
-          <p>No recorded transactions. No example payments are shown.</p>
+          <p>No transactions yet.</p>
         ) : (
           transactions.map((t) => (
             <p key={t.id}>

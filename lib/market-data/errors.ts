@@ -9,9 +9,9 @@ export class MarketDataError extends Error {
   constructor(public code: ErrorCode) {
     super(
       code === "restricted"
-        ? "Provider data is restricted in this internal test environment."
+        ? "Market prices are currently unavailable."
         : code === "configuration"
-          ? "Market data is not configured."
+          ? "Market data is currently unavailable."
           : code === "rate_limit"
             ? "Market data is busy. Please try again shortly."
             : code === "not_found"

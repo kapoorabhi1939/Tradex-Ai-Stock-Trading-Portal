@@ -120,7 +120,7 @@ export default function Home() {
           <h2>Start with the market. Grow into deeper intelligence.</h2>
           <p>
             Tradex Free opens the core workspace. Plus, Pro and Elite add
-            progressively deeper research, usage and analytics access.
+            higher forecast and alert limits, plus premium editorial coverage.
           </p>
         </div>
         <Link href="/pricing" className="button secondary">

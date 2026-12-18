@@ -133,7 +133,7 @@ test("connected ChatGPT forecast renders real comparison evidence without source
       usage: { used: 1, allowance: 2, period: "2026-09" },
     }),
   );
-  assert.match(markup, /2 \/ 3 providers connected/);
+  assert.match(markup, /2 \/ 3 forecasts available/);
   assert.match(markup, /Available models: Tradex, ChatGPT/);
   assert.match(markup, /OpenAI independent analysis · gpt-test · cached/);
   assert.match(markup, /MODEL TAKEAWAY/);

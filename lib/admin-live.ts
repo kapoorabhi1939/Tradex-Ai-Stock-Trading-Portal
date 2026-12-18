@@ -48,6 +48,7 @@ export interface AdminMembershipRow {
   plan: PlanKey;
   status: string;
   startedAt: string;
+  expired: boolean;
   currentPeriodEnd: string | null;
 }
 
@@ -160,6 +161,7 @@ export const getAdminMemberships = cache(
       plan: normalizePlan(row.plan),
       status: String(row.status),
       startedAt: String(row.started_at),
+      expired: !!row.current_period_end && Date.parse(String(row.current_period_end)) <= Date.now(),
       currentPeriodEnd: row.current_period_end
         ? String(row.current_period_end)
         : null,

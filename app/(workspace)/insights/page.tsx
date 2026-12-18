@@ -1,12 +1,14 @@
-import { PageHeading, Panel } from "@/components/ui";
+import { getUserPlan } from "@/lib/membership/server";
+import { LockedFeature } from "@/components/product-surfaces";
+import { PageHeading } from "@/components/ui";
 import {
   EditorialCards,
-  SampleEditorial,
   SetupNotice,
 } from "@/components/integrated-content";
 import { editorialRepository } from "@/lib/editorial-server";
 export const metadata = { title: "Market Insights" };
 export default async function Insights() {
+  const membership = await getUserPlan();
   const repository = await editorialRepository(),
     result = await repository.list("insight");
   return (
@@ -16,19 +18,14 @@ export default async function Insights() {
         title="Market context, thoughtfully curated."
         description="Published editorial observations, separate from quantitative and external AI forecasts."
       />
-      <Panel>
-        <p>
-          Premium publications require an active Plus, Pro or Elite membership.
-          Your account entitlement is enforced by database policy; sample
-          preview switching cannot unlock it.
-        </p>
-      </Panel>
       {result.error ? (
-        <SetupNotice error={result.error} />
+        <SetupNotice error="We couldn’t load these articles. Please try again shortly." />
       ) : (
         <EditorialCards entries={result.data} />
       )}
-      <SampleEditorial kind="insight" />
+      {!result.error && membership.plan === "free" && (
+        <LockedFeature title="Premium market insights" plan="Plus">Explore the market themes behind price moves and see which risks our analysts are watching.</LockedFeature>
+      )}
     </>
   );
 }

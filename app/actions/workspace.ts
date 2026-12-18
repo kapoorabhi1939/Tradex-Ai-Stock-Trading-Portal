@@ -23,7 +23,7 @@ function databaseError(error: { code?: string } | null) {
   if (error.code === "23505")
     throw new Error("That equity or rule is already saved.");
   throw new Error(
-    "Could not save the change. Check your connection and database setup, then retry.",
+    "Could not save the change. Please try again shortly.",
   );
 }
 function refresh() {

@@ -1,7 +1,7 @@
 import { editorialRepository } from "@/lib/editorial-server";
 import type { ContentKind } from "@/lib/editorial";
 import { PageHeading, Panel } from "./ui";
-import { SetupNotice, SampleEditorial } from "./integrated-content";
+import { SetupNotice } from "./integrated-content";
 import { EditorialEditor } from "./editorial-editor";
 export async function AdminEditorial({
   kind,
@@ -31,7 +31,6 @@ export async function AdminEditorial({
       {result.error ? (
         <>
           <SetupNotice error={result.error} />
-          <SampleEditorial kind={kind} />
         </>
       ) : (
         <>

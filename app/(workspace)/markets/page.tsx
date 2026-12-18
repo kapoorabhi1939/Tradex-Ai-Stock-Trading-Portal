@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { InstrumentSearch } from "@/components/instrument-search";
 import { PageHeading, Panel, SectionTitle } from "@/components/ui";
-import { PlanBadge } from "@/components/product-surfaces";
+import { LockedFeature } from "@/components/product-surfaces";
 import { marketCategories } from "@/lib/market-categories";
 import { getWatchlist } from "@/lib/workspace";
 import { getUserPlan } from "@/lib/membership/server";
@@ -28,11 +28,22 @@ const categoryIcons = {
   Futures: TimerReset,
 } as const;
 
-export default async function Markets() {
+export default async function Markets({searchParams}:{searchParams: Promise<{category?:string}>}) {
+  const requested = (await searchParams).category;
   const [watchlist, membership] = await Promise.all([
     getWatchlist(),
     getUserPlan(),
   ]);
+  const selected = marketCategories.find(item => item.assetClass === requested);
+  if (selected && !canAccessAssetClass(membership.plan, selected.assetClass)) {
+    const tier = minimumPlanForAssetClass(selected.assetClass);
+    return <>
+      <LockedFeature title={selected.title+" research"} plan={tier && tier !== "Free" ? tier : undefined}>
+      {tier ? "Compare price history, momentum and volatility for supported symbols before adding them to your watchlist. Coverage varies by instrument." : selected.description}
+      </LockedFeature>
+      <Link className="text-link" href="/markets">Back to markets</Link>
+    </>;
+  }
   return (
     <>
       <PageHeading
@@ -55,29 +66,15 @@ export default async function Markets() {
             membership.plan,
             category.assetClass,
           );
-          if (!connected || !entitled)
-            return (
-              <article
-                className="market-category-card coming-soon"
-                key={category.title}
-              >
-                <Icon size={21} />
-                <div>
-                  <h2>{category.title}</h2>
-                  <p>{category.description}</p>
-                  {connected ? (
-                    <PlanBadge
-                      plan={minimumPlanForAssetClass(category.assetClass)}
-                    />
-                  ) : (
-                    <span>{category.action}</span>
-                  )}
-                </div>
-              </article>
-            );
+          if (!connected) return <article key={category.title} className="market-category-card coming-soon">
+            <Icon size={21}/><div><h2>{category.title}</h2><p>{category.description}</p></div>
+          </article>;
+          if (!entitled) return <Link href={"/markets?category="+category.assetClass} key={category.title} className="market-category-card">
+            <Icon size={21}/><div><h2>{category.title}</h2><p>{category.description}</p><span>View {minimumPlanForAssetClass(category.assetClass)} access →</span></div>
+          </Link>;
           return (
             <Link
-              href={category.href}
+              prefetch={false} href={category.href}
               className="market-category-card"
               key={category.title}
             >

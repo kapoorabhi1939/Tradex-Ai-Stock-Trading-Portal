@@ -1,4 +1,5 @@
 "use client";
+import { CapacityNotice } from "./member-upgrade";
 import { useState } from "react";
 import { Bell, Plus, Play, Pause, Trash2, Clock3, Pencil } from "lucide-react";
 import {
@@ -17,9 +18,11 @@ import { ActionForm } from "./action-form";
 import { TickerSelect } from "./ticker-select";
 import { Panel, SectionTitle, Stat, EmptyState } from "./ui";
 export function AlertsManager({
+  limit,
   rules,
   activity,
 }: {
+  limit: number;
   rules: AlertRule[];
   activity: TriggeredAlert[];
 }) {
@@ -59,7 +62,7 @@ export function AlertsManager({
       </div>
       <div className="alerts-layout">
         <div className="stack">
-          <Panel>
+          {!editing && rules.length >= limit ? <CapacityNotice used={rules.length} metric="alertLimit"/> : <Panel>
             <SectionTitle
               title={
                 editing ? `Edit ${editing.ticker} rule` : "Create an alert rule"
@@ -121,7 +124,7 @@ export function AlertsManager({
                 </label>
               )}
             </ActionForm>
-          </Panel>
+          </Panel>}
           <Panel>
             <SectionTitle
               title="Your rules"

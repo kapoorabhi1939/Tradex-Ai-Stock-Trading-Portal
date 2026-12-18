@@ -64,7 +64,8 @@ test("new routes remain safe login destinations and original auth entry points c
       /DemoLanding|isolatedDemoDeployment|demo=\{demo\}/,
     );
   const member = readFileSync("components/member-upgrade.tsx", "utf8");
-  assert.match(member, /plan\s*!==\s*['"]Free/);
+  assert.match(member, /nextCapacity/);
+  assert.doesNotMatch(readFileSync("components/shell.tsx","utf8"), /MemberUpgrade/);
   assert.doesNotMatch(member, /demoPlan|updatePreview|signIn|password/);
 });
 test("prepared editorial/support SQL enforces publication, entitlements, ownership and admin-only mutations", async () => {

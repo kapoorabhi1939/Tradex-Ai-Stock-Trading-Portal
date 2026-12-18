@@ -10,14 +10,14 @@ export default function ExecutionHistory({ tools, refreshKey }: { tools?: Resear
   const [busy, setBusy] = useState(false);
   const load = useCallback(async (signal?: AbortSignal) => {
       const response = await fetch("/api/research/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"action":"list"}', signal });
-      if (!response.ok) throw Error("Saved history is unavailable for this account or server configuration.");
+      if (!response.ok) throw Error("Saved results are currently unavailable.");
       const data = await response.json();
       return data.items as HistoryItem[];
   }, []);
   useEffect(() => {
     const c = new AbortController();
     void load(c.signal).then(next => { if (!c.signal.aborted) { setItems(next); setMessage(""); } })
-      .catch(() => { if (!c.signal.aborted) setMessage("Saved history is unavailable for this account or server configuration."); });
+      .catch(() => { if (!c.signal.aborted) setMessage("Saved results are currently unavailable."); });
     return () => c.abort();
   }, [load, refreshKey]);
   async function open(item: HistoryItem) {
@@ -30,7 +30,7 @@ export default function ExecutionHistory({ tools, refreshKey }: { tools?: Resear
   }
   return <section className={s.panel} aria-label="Private execution history">
     <h2>Saved execution history</h2>
-    <p>Private to your account. Up to 20 results per tool are retained. Checkpoints are saved separately; reopening history never starts a provider call.</p>
+    <p>Private to your account. Up to 20 results per tool are retained. Reopening a result does not rerun the analysis.</p>
     <button type="button" onClick={() => void load().then(next => { setItems(next); setMessage(""); }).catch(() => setMessage("History unavailable."))} disabled={busy}>Refresh history</button>
     {message && <p role="status">{message}</p>}
     {!items.length && !message && <p>No saved runs yet.</p>}

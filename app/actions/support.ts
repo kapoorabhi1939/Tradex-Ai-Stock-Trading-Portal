@@ -41,7 +41,7 @@ export async function manageSupport(
     if (result.error)
       return {
         error:
-          "The ticket could not be saved. Check setup, ownership and permissions.",
+          "The ticket could not be saved. Please refresh and try again.",
       };
     revalidatePath("/support");
     revalidatePath("/admin/support");

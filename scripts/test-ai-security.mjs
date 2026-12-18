@@ -550,6 +550,28 @@ try {
     assert.equal(r.filter((x) => x.status === "available").length, 2);
     assert.equal((await status(u)).used, 2);
   });
+  await owner(await readFile("supabase/migrations/202612180001_admin_membership_expiry.sql", "utf8"));
+  await test("Explicit admin assignments reactivate expired plans once, preserving unexpired deadlines", async () => {
+    const admin = await user(), member = await user("plus", "active", "2020-01-01");
+    await owner("update public.user_roles set role='admin' where user_id=$1",[admin]);
+    const assign = (actor,plan) => db.session("authenticated",actor,"select public.admin_set_membership($1,$2)",[member,plan]);
+    const row = async () => (await owner("select * from public.memberships where user_id=$1",[member])).rows[0];
+    assert.ok((await row()).current_period_end);
+    await assert.rejects(assign(member,"elite"));
+    await assert.rejects(assign(admin,"invalid"));
+    await Promise.all([assign(admin,"plus"),assign(admin,"plus")]);
+    assert.equal((await row()).current_period_end,null);
+    assert.equal((await owner("select * from public.membership_audit_log where target_user_id=$1",[member])).rowCount,1);
+    await owner("update public.memberships set current_period_end='2020-01-01',status='canceled' where user_id=$1",[member]);
+    await assign(admin,"pro");
+    assert.equal((await row()).status,"active");
+    assert.equal((await row()).plan,"pro");
+    assert.equal((await row()).current_period_end,null);
+    await owner("update public.memberships set current_period_end='2099-01-01' where user_id=$1",[member]);
+    const end = (await row()).current_period_end;
+    await assign(admin,"elite");
+    assert.deepEqual((await row()).current_period_end,end);
+  });
   await test("Original admin, publication and support workflows survive the security upgrade", async () => {
     const admin = await user(),
       member = await user(),

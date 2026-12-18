@@ -15,5 +15,5 @@ export async function setMembershipPlan(formData: FormData) {
     requested_plan: requested,
   });
   if (result.error) throw new Error("The membership update was rejected.");
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
 }

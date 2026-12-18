@@ -22,7 +22,7 @@ test("server adapter groups and deduplicates quotes, separates history cache, an
       ");",
     'try { const [a,b]=await Promise.all([twelveData.quotes([" aapl ","AAPL","MSFT"]),twelveData.quotes(["AAPL"])]); assert.equal(a.AAPL.data.price,110);assert.equal(b.AAPL.data.price,110);assert.equal(Object.keys(a).length,2);assert.deepEqual(calls,["/quote"]);',
     'await twelveData.quotes(["AAPL"]);await twelveData.history("AAPL");await twelveData.history("AAPL");assert.deepEqual(calls,["/quote","/time_series"]);',
-    'process.env.TRADEX_INTERNAL_TESTING="true";const restricted=await twelveData.quotes(["AAPL"]);assert.equal(restricted.AAPL.data,null);assert.match(restricted.AAPL.error,/restricted/);assert.equal(calls.length,2);delete process.env.TRADEX_INTERNAL_TESTING;',
+    'process.env.TRADEX_INTERNAL_TESTING="true";const restricted=await twelveData.quotes(["AAPL"]);assert.equal(restricted.AAPL.data,null);assert.match(restricted.AAPL.error,/Market prices are currently unavailable/);assert.equal(calls.length,2);delete process.env.TRADEX_INTERNAL_TESTING;',
     'delete process.env.TWELVE_DATA_API_KEY;const missing=await twelveData.quotes(["AAPL"]);assert.equal(missing.AAPL.data,null);assert.ok(missing.AAPL.error);assert.equal(calls.length,2);',
     '} finally {process.chdir(original);if(path.dirname(root)!==temporaryRoot||!path.basename(root).startsWith("tradex-adapter-test-"))throw Error("Unsafe cleanup");try{rmSync(root,{recursive:true,force:true,maxRetries:2,retryDelay:100});}catch(error){if(!["EPERM","EBUSY"].includes(error.code))throw error;/* Retain only this ignored fixture when Windows holds a transient lock. */}}',
   ].join(String.fromCharCode(10));

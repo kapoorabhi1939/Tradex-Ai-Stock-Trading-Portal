@@ -1,3 +1,4 @@
+import { CapacityNotice } from "./member-upgrade";
 import { ExternalLink, Gauge, ShieldAlert, Sparkles } from "lucide-react";
 import { marketMoney } from "@/lib/format";
 import type { TechnicalSnapshot } from "@/lib/technical-analysis";
@@ -50,13 +51,9 @@ function ForecastCard({
           </div>
           <ShieldAlert size={20} />
         </div>
-        <p>{result.message}</p>
-        <small>
-          No forecast or source is shown without a verified provider response.
-        </small>
-        {result.status !== "not_connected" && (
-          <small>Refresh this page to retry the forecast.</small>
-        )}
+        <p>{result.status === "not_connected" ? "This model is currently unavailable." :
+          result.message.includes("monthly AI forecast allowance") ? "You’ve reached your monthly forecast limit." :
+          "We couldn’t load this forecast. Please try again later."}</p>
       </article>
     );
   }
@@ -208,6 +205,8 @@ export function ForecastComparison({
             : `${usage.used} / ${usage.allowance} AI forecasts · ${usage.period}`}
         </span>
       </div>
+      {!usage.unlimited && usage.used >= usage.allowance && results.some(r=>r.status !== "available" && r.message.includes("monthly AI forecast allowance")) &&
+        <CapacityNotice used={usage.used} metric="externalForecastsPerMonth"/>}
       <div className="forecast-grid">
         {results.map((result) => (
           <ForecastCard
@@ -223,7 +222,7 @@ export function ForecastComparison({
           <strong>{agreement.label}</strong>
         </div>
         <span>
-          {available.length} / {results.length} providers connected · Available
+          {available.length} / {results.length} forecasts available · Available
           models: {agreement.availableModels.join(", ")}
         </span>
       </div>

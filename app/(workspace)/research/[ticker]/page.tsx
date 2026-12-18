@@ -49,7 +49,7 @@ export default async function Research({
         title={`${access.instrument.name || symbol} research`}
         plan={access.requiredPlan}
       >
-        This market category is available on the {access.requiredPlan} plan.
+        Explore price history, momentum and trend signals for supported instruments in this market. Coverage varies by symbol.
       </LockedFeature>
     );
   }

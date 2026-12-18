@@ -12,6 +12,7 @@ import { SignupForm } from "../components/signup-form";
 import { validateSignup } from "../lib/signup";
 import { emailAllowed } from "../lib/admin-access";
 import {
+  minimumPlanForAssetClass, nextCapacity,
   canAccessAssetClass,
   canAccessAdvancedAnalytics,
   getAIForecastAllowance,
@@ -45,8 +46,8 @@ test("plan badges and locked features explain entitlements", () => {
     ),
   );
   assert.match(locked, /Advanced analytics/);
-  assert.match(locked, /Explore Tradex/);
-  assert.match(locked, /href="\/pricing"/);
+  assert.match(locked, /Upgrade to Pro/);
+  assert.match(locked, /href="\/plans\?focus=pro#pro"/);
 });
 
 test("centralized membership entitlements enforce the four-plan model", () => {
@@ -240,4 +241,14 @@ test("admin plan selector remounts from refreshed membership state", () => {
   );
   assert.match(source, /<select\s+key=\{user\.plan\}/);
   assert.match(source, /defaultValue=\{user\.plan\}/);
+});
+
+test("Unavailable features never upsell; capacity selects the first usable tier",()=>{
+  const html=renderToStaticMarkup(createElement(LockedFeature,{title:"Index Forecasting"}));
+  assert.doesNotMatch(html,/Upgrade to|Compare Plans|internal tester|server configuration/);
+  assert.match(html,/Currently Unavailable/);
+  for (const [metric,limits] of [["alertLimit",[5,20,100,250]],["externalForecastsPerMonth",[2,10,40,100]]] as const)
+    assert.deepEqual(limits.map(n=>nextCapacity(metric,n)?.name),["Plus","Pro","Elite",undefined]);
+  assert.equal(minimumPlanForAssetClass("future"),null);
+  assert.equal(minimumPlanForAssetClass("option"),null);
 });

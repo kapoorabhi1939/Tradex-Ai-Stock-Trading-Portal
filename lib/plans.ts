@@ -10,11 +10,11 @@ export const plans = [
     period: "/ month",
     audience: "For investors building a clearer market routine.",
     features: [
-      "Live U.S. equity quotes",
-      "2 AI comparison forecasts each month",
+      "U.S. stock quotes where available",
+      "2 external model forecasts per month",
       "Watchlist and portfolio tracking",
       "Tradex Forecast",
-      "Up to 5 active alerts",
+      "Up to 5 saved alerts",
     ],
   },
   {
@@ -25,10 +25,10 @@ export const plans = [
     audience: "For active investors who want broader context.",
     features: [
       "Everything in Free",
-      "10 AI comparison forecasts each month",
-      "ETF and index research",
-      "Up to 20 active alerts",
-      "Tradex Insights",
+      "10 external model forecasts per month",
+      "Supported ETF and index symbols",
+      "Up to 20 saved alerts",
+      "Premium insights and stock ideas",
     ],
     recommended: true,
   },
@@ -40,10 +40,9 @@ export const plans = [
     audience: "For power users who need deeper intelligence.",
     features: [
       "Everything in Plus",
-      "40 AI comparison forecasts each month",
-      "Forex, crypto and commodity research",
-      "Advanced portfolio analytics",
-      "Up to 100 active alerts",
+      "40 external model forecasts per month",
+      "Supported currency, crypto and commodity symbols",
+      "Up to 100 saved alerts",
     ],
   },
   {
@@ -54,10 +53,8 @@ export const plans = [
     audience: "For research-heavy investors comparing every signal.",
     features: [
       "Everything in Pro",
-      "100 AI comparison forecasts each month",
-      "Highest alert allowance",
-      "Priority provider capacity",
-      "Options and futures when real data is connected",
+      "100 external model forecasts per month",
+      "Up to 250 saved alerts",
     ],
   },
 ] as const;

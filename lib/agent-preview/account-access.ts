@@ -29,7 +29,7 @@ export async function accountResearchAccess(request: Request) {
   if (process.env.TRADEX_RESEARCH_RUNTIME === "self-hosted") {
     try {
       if (!hostedResearchRequestAllowed(request) || !hostedResearchUserAllowed(user.id, await hasAdminRole(await createClient())))
-        return { error: Response.json({ message: "Research tools are restricted to authorized internal testers." }, { status: 403, headers: privateHeaders }) } as const;
+        return { error: Response.json({ message: "This research tool is currently unavailable." }, { status: 403, headers: privateHeaders }) } as const;
     } catch {
       return { error: Response.json({ message: "Research authorization could not be verified." }, { status: 503, headers: privateHeaders }) } as const;
     }
@@ -47,7 +47,7 @@ export async function accountResearchAccess(request: Request) {
       error: Response.json(
         {
           message:
-            "Account research execution is available only in the approved local application.",
+            "This research tool is currently unavailable.",
         },
         { status: 403, headers: privateHeaders },
       ),

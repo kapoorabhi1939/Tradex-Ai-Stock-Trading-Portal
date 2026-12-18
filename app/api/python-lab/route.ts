@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const user = await researchUser();
   if (!user)
     return reply({ error: "Sign in to use the Python Strategy Lab." }, 401);
-  if (!(await researchToolAccountAllowed(request, user.id))) return reply({ error: "Research tools are restricted to authorized internal testers." }, 403);
+  if (!(await researchToolAccountAllowed(request, user.id))) return reply({ error: "This research tool is currently unavailable." }, 403);
   try {
     const body = await readLabBody(request);
     const input = parsePythonInput(body);

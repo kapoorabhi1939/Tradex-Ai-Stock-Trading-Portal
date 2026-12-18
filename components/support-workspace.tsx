@@ -1,7 +1,7 @@
 import { ActionForm } from "./action-form";
 import { manageSupport } from "@/app/actions/support";
 import { PageHeading, Panel, EmptyState } from "./ui";
-import { SetupNotice, SampleSupport } from "./integrated-content";
+import { SetupNotice } from "./integrated-content";
 import { supportRepository } from "@/lib/support-server";
 import { ticketCategories } from "@/lib/support";
 import Link from "next/link";
@@ -34,8 +34,7 @@ export async function SupportWorkspace({
       />
       {result.error ? (
         <>
-          <SetupNotice error={result.error} />
-          <SampleSupport />
+          <SetupNotice error={admin ? result.error : "We couldn’t load your tickets. Please try again shortly."} />
         </>
       ) : (
         <>

@@ -86,7 +86,7 @@ export default async function AdminSubscriptions() {
                 </td>
                 <td>{planName(item.plan)}</td>
                 <td>
-                  <AdminStatus>{item.status}</AdminStatus>
+                  <AdminStatus>{item.expired ? "expired" : item.status}</AdminStatus>
                 </td>
                 <td>{date.format(new Date(item.startedAt))}</td>
                 <td>

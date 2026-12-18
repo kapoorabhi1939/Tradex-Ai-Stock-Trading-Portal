@@ -8,15 +8,8 @@ export const metadata = { title: "Pricing" };
 
 const comparisonRows = [
   ["Monthly AI forecasts", "2", "10", "40", "100"],
-  [
-    "Market coverage",
-    "Equities",
-    "Equities, ETFs, indexes",
-    "Plus forex, crypto, commodities",
-    "Full connected coverage",
-  ],
-  ["Active alerts", "5", "20", "100", "250"],
-  ["Portfolio analytics", "Core", "Expanded", "Advanced", "Advanced"],
+  ["Saved alerts", "5", "20", "100", "250"],
+  ["Premium insights", "—", "Included", "Included", "Included"],
 ] as const;
 
 export default function Pricing() {
@@ -26,7 +19,7 @@ export default function Pricing() {
       <section className="pricing-hero">
         <p className="eyebrow">PRICING / PLANS</p>
         <h1>Start clear. Go deeper when you need to.</h1>
-        <p>Choose the research depth that fits your market routine.</p>
+        <p>Start on Free. Online upgrades are currently unavailable. Forecasts share a monthly limit across external models. Market coverage varies by symbol.</p>
       </section>
       <section className="pricing-grid" aria-label="Tradex plans">
         {plans.map((plan) => (
@@ -40,7 +33,7 @@ export default function Pricing() {
             <div className="pricing-card-top">
               <PlanBadge plan={plan.name} />
               {"recommended" in plan && plan.recommended && (
-                <span className="recommended-label">MOST POPULAR</span>
+                <span className="recommended-label">FEATURED</span>
               )}
             </div>
             <h2>{plan.name}</h2>
@@ -52,17 +45,17 @@ export default function Pricing() {
             <PlanFeatures features={plan.features} />
             <Link
               href={
-                plan.name === "Free" ? "/signup" : `/signup?plan=${plan.key}`
+                plan.name === "Free" ? "/signup" : "#comparison"
               }
               className={"button " + (plan.name === "Free" ? "secondary" : "")}
             >
-              {plan.name === "Free" ? "Get started" : `Choose ${plan.name}`}{" "}
+              {plan.name === "Free" ? "Get started" : "Compare Plans"}{" "}
               <ArrowRight size={15} />
             </Link>
           </article>
         ))}
       </section>
-      <section className="plan-comparison">
+      <section id="comparison" className="plan-comparison">
         <div>
           <p className="eyebrow">PLAN COMPARISON</p>
           <h2>Built for every stage of your market routine.</h2>
@@ -87,9 +80,7 @@ export default function Pricing() {
         <div>
           <h2>How does billing work?</h2>
           <p>
-            Every account starts on Free. Paid checkout is not enabled yet, so
-            Plus, Pro and Elite describe the access model that will apply when
-            billing launches.
+            Prices are in USD. You can create a Free account without a card. Saved alerts include paused rules.
           </p>
         </div>
       </section>

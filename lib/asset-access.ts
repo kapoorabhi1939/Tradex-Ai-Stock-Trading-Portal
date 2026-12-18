@@ -32,7 +32,7 @@ export async function loadAccessibleAsset(
   if (!instrument || !assetClass) return { status: "unavailable" };
   if (!canAccessAssetClass(plan, assetClass)) {
     const requiredPlan = minimumPlanForAssetClass(assetClass);
-    if (requiredPlan === "Free") return { status: "unavailable" };
+    if (!requiredPlan || requiredPlan === "Free") return { status: "unavailable" };
     return { status: "restricted", instrument, requiredPlan };
   }
   return {

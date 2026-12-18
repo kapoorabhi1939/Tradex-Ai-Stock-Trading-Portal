@@ -20,7 +20,6 @@ import {
   LifeBuoy,
   CreditCard,
 } from "lucide-react";
-import { MemberUpgrade } from "./member-upgrade";
 import { InstrumentSearch } from "./instrument-search";
 import { Brand, DemoBadge, Disclaimer } from "./ui";
 import { ActionForm } from "./action-form";
@@ -50,14 +49,12 @@ const legacyIconLinks = [
 ] as const;
 export function Shell({
   email,
-  accountId,
   displayName,
   admin = false,
   plan = "Free",
   children,
 }: {
   email: string;
-  accountId: string;
   displayName?: string;
   admin?: boolean;
   plan?: PlanName;
@@ -267,7 +264,6 @@ export function Shell({
         </header>
         <main id="main-content" className="workspace-content">
           {children}
-          <MemberUpgrade plan={plan} accountId={accountId} />
           <Disclaimer />
         </main>
       </div>

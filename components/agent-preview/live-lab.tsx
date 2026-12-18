@@ -497,9 +497,7 @@ export default function LiveLab({
               >
                 {workspace && !executionAllowed && (
                   <p>
-                    Live provider execution awaits separate server approval.
-                    Review historical research or use the clearly labeled
-                    fixture simulation with your current account.
+                    Live research is currently unavailable. You can still run a simulation.
                   </p>
                 )}
                 <fieldset

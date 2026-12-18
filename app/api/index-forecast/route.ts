@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Research tools are restricted to authorized internal testers.",
+          "This research tool is currently unavailable.",
       },
       { status: 403, headers: privateHeaders },
     );

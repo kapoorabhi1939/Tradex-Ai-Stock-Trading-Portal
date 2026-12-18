@@ -1,4 +1,3 @@
-import { requireUser } from "@/lib/auth";
 import { Shell } from "@/components/shell";
 import { getAccount } from "@/lib/workspace";
 import { isCurrentAdmin } from "@/lib/admin";
@@ -13,10 +12,8 @@ export default async function WorkspaceLayout({
   children: React.ReactNode;
 }) {
   const [data, membership] = await Promise.all([getAccount(), getUserPlan()]);
-  const { user } = await requireUser();
   return (
     <Shell
-      accountId={user.id}
       email={data.email}
       displayName={data.displayName}
       admin={await isCurrentAdmin()}

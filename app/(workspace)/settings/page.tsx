@@ -13,7 +13,7 @@ import { saveProfile } from "@/app/actions/workspace";
 import { signOut } from "@/app/actions/auth";
 import { ActionForm } from "@/components/action-form";
 import { PageHeading, Panel, SectionTitle, DemoBadge } from "@/components/ui";
-import { PlanBadge, UpgradePrompt } from "@/components/product-surfaces";
+import { PlanBadge } from "@/components/product-surfaces";
 import { maskedEmail } from "@/lib/format";
 import { getMembershipContext } from "@/lib/membership/server";
 import { planName } from "@/lib/membership/entitlements";
@@ -74,11 +74,10 @@ export default async function Settings() {
                   in {membershipData.usage.period}.
                 </p>
               </div>
-              <Link className="button secondary small-button" href="/pricing">
+              <Link className="button secondary small-button" href="/plans">
                 Compare plans
               </Link>
             </div>
-            {currentPlan !== "Elite" && <UpgradePrompt compact />}
           </Panel>
           <Panel>
             <span id="billing" />
@@ -174,9 +173,7 @@ export default async function Settings() {
               <Sparkles size={21} />
               <p>
                 Tradex Forecast uses price momentum, moving-average trends,
-                support, resistance and historical volatility. External
-                comparisons appear only when their official providers are
-                configured.
+                support, resistance and historical volatility. Model comparisons appear when available.
               </p>
             </div>
           </Panel>

@@ -10,17 +10,17 @@ export default async function DailyCalls() {
       <PageHeading
         eyebrow="MEMBER RESEARCH / DAILY CALLS"
         title="Daily trading calls."
-        description="Admin-published stock ideas with entry levels, targets, stops and execution context."
+        description="Analyst stock ideas with entry levels, targets, stops and execution context."
       />
       <p className="muted">
         These are editorial trading calls, separate from Tradex and AI
         forecasts. Targets and confidence are analyst estimates, not guaranteed
-        returns. Statuses are updated by the admin.
+        returns.
       </p>
       {error ? (
         <Panel>
           <p className="form-message error" role="alert">
-            {error}
+            We couldn’t load trading calls. Please try again shortly.
           </p>
         </Panel>
       ) : calls.length ? (
@@ -31,7 +31,7 @@ export default async function DailyCalls() {
         </div>
       ) : (
         <EmptyState title="No published calls yet">
-          New trading calls will appear here when the admin publishes them.
+          New trading calls will appear here when published.
         </EmptyState>
       )}
     </>

@@ -28,7 +28,7 @@ export default async function Movers() {
       <PageHeading
         eyebrow="MARKETS / TOP MOVERS"
         title="Movement with context."
-        description="Percentage changes within a focused U.S. stock list, not an exchange-wide leaderboard. Twelve Data quotes reuse the existing server cache; no polling."
+        description="Compare percentage moves across a selection of U.S. stocks."
       />
       <div className="insights-grid">
         {available.map((q) => (
@@ -46,7 +46,7 @@ export default async function Movers() {
                   : "Unchanged"}
             </p>
             <small>
-              {q.stale ? "Cached / stale" : "Provider snapshot"} ·{" "}
+              {q.stale ? "Cached / stale" : "Market snapshot"} ·{" "}
               {new Date(q.data!.timestamp).toLocaleString("en-US")}
             </small>
           </Panel>
@@ -60,14 +60,13 @@ export default async function Movers() {
           <Panel key={s}>
             <h2>{s}</h2>
             <p role="status">
-              {quotes[s]?.error ?? "Price change unavailable."} No simulated
-              prices are substituted.
+              {quotes[s]?.error ?? "Price change unavailable."}
             </p>
           </Panel>
         ))}
       <h2>Editorial highlights</h2>
       {result.error ? (
-        <SetupNotice error={result.error} />
+        <SetupNotice error="We couldn’t load market commentary. Please try again shortly." />
       ) : (
         <EditorialCards entries={result.data} />
       )}

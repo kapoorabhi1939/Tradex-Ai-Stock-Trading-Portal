@@ -89,9 +89,12 @@ export function assetClassForInstrumentType(type: string): AssetClass | null {
   return null;
 }
 
-export function minimumPlanForAssetClass(assetClass: AssetClass): PlanName {
-  if (assetClass === "equity") return "Free";
-  if (assetClass === "etf" || assetClass === "index") return "Plus";
-  if (assetClass === "option" || assetClass === "future") return "Elite";
-  return "Pro";
+export function minimumPlanForAssetClass(assetClass: AssetClass): PlanName | null {
+  return Object.values(planEntitlements).find(tier => tier.assetClasses.includes(assetClass))?.name ?? null;
+}
+
+export function nextCapacity(metric: "alertLimit" | "externalForecastsPerMonth", used: number) {
+  const tier = Object.values(planEntitlements).find(t => t[metric] > used);
+  if (!tier || tier.name === "Free") return null;
+  return { name: tier.name, capacity: tier[metric] };
 }
